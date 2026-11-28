@@ -215,7 +215,46 @@ dialog::backdrop{background:rgba(10,12,30,.55);backdrop-filter:blur(3px)}
 .powered b{color:#fff;font-weight:700}
 .pagefoot{max-width:1320px;margin:0 auto;padding:6px 28px 26px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary)}
 .pagefoot b{background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:750}
-@media (max-width:900px){aside{display:none}.g2{grid-template-columns:1fr}}
+.mbar,.scrim{display:none}
+@media (max-width:900px){
+  .g2{grid-template-columns:1fr}
+  /* sidebar becomes a slide-in menu */
+  aside{position:fixed;left:0;top:0;bottom:0;height:100%;z-index:60;width:min(290px,84vw);transform:translateX(-102%);transition:transform .22s ease;overflow-y:auto;box-shadow:8px 0 30px rgba(0,0,0,.3)}
+  .viz-root.nav-open aside{transform:none}
+  .scrim{position:fixed;inset:0;z-index:55;background:rgba(10,12,24,.45)}
+  .viz-root.nav-open .scrim{display:block}
+  .mbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;padding:10px 14px;background:var(--side);color:#fff}
+  .mbar .menu{display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
+  .mbar .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;font-weight:800;font-size:14px}
+  .mbar b{font-size:15px}
+  .topbar{position:static}
+  .bar{padding:12px 14px;gap:10px}
+  .ptitle{flex-basis:100%;margin:0}
+  .ptitle h1{font-size:19px}
+  .ctl{flex:1}.ctl select{flex:1;min-width:0}
+  .seg button{padding:6px 10px}
+  main{padding:14px 12px 30px}
+  .card{padding:16px 14px}
+  .tile .value{font-size:22px}
+  .pagefoot{flex-direction:column;gap:4px;padding:0 14px 24px}
+}
+@media (max-width:700px){
+  /* tables become one card per row: "label  value" lines */
+  .scroll{overflow:visible}
+  table.cards thead{display:none}
+  table.cards,table.cards tbody,table.cards tr{display:block;width:100%}
+  table.cards tr{border:1px solid var(--border);border-radius:12px;margin:0 0 10px;padding:4px 12px;background:var(--surface-1)}
+  table.cards td{display:flex;justify-content:space-between;align-items:center;gap:14px;text-align:right;white-space:normal;padding:8px 0;border-bottom:1px dashed var(--border)}
+  table.cards td:last-child{border-bottom:0}
+  table.cards td::before{content:attr(data-label);color:var(--text-secondary);font-size:11.5px;font-weight:650;text-transform:uppercase;letter-spacing:.04em;text-align:left;flex:none;max-width:48%}
+  table.cards td:first-child{justify-content:flex-start;font-size:15px;padding:10px 0;border-bottom:1px solid var(--border)}
+  table.cards td:first-child::before,table.cards td[colspan]::before{display:none}
+  table.cards td[colspan]{display:block;text-align:left}
+  table.cards td.l{text-align:right}
+  table.cards td>.cv{display:block;min-width:0;text-align:right;overflow-wrap:anywhere}
+  .upl .files div{flex-wrap:wrap}.upl .files code{overflow-wrap:anywhere;white-space:normal}
+  .bar .seg{flex:none}
+}
 </style>
 </head>
 <body>
@@ -229,7 +268,9 @@ dialog::backdrop{background:rgba(10,12,30,.55);backdrop-filter:blur(3px)}
   <button class="addbtn" id="addBtnSide" type="button"><span class="av" style="background:var(--side-2);border:1px dashed var(--side-muted)">+</span>Add app</button>
   <div class="side-foot"><button type="button" class="logout" id="logoutBtn" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Log out</button><div class="powered"><span class="gm">G</span><span>Powered by <b>G-Tech</b></span></div><div style="margin-top:8px" id="sideNote">Demo: sample data, not your real numbers.</div></div>
 </aside>
+<div class="scrim" id="scrim"></div>
 <div class="content">
+<div class="mbar"><button class="menu" id="menuBtn" type="button" aria-label="Open menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="mark">G</div><b>G-Tech Apps Portal</b></div>
 <div class="topbar">
   <div class="bar">
     <div class="ptitle"><h1 id="ptitle">Overview</h1><p id="psub"></p></div>
@@ -511,7 +552,8 @@ function groupedBars(el,{groups,series,fmt,height=240}){
   const max=niceMax(Math.max(...series.flatMap(s=>s.v)));const gw=(W-m.l-m.r)/groups.length;
   const inner=Math.min(gw*.78,series.length*34),bw=inner/series.length-2,Y=v=>(H-m.t-m.b)*v/max;
   let s='<svg viewBox="0 0 '+W+' '+H+'" height="'+H+'" role="img">'+axisY(W,H,m,max,fmt);
-  groups.forEach((g,gi)=>{const x0=m.l+gw*gi+(gw-inner)/2;s+='<text class="lbl" x="'+(m.l+gw*gi+gw/2)+'" y="'+(H-10)+'" text-anchor="middle">'+esc(g)+'</text>';
+  const every=Math.max(1,Math.ceil(Math.max(...groups.map(g=>String(g).length))*6.2/gw));
+  groups.forEach((g,gi)=>{const x0=m.l+gw*gi+(gw-inner)/2;if(gi%every===0||gi===groups.length-1&&every===1)s+='<text class="lbl" x="'+(m.l+gw*gi+gw/2)+'" y="'+(H-10)+'" text-anchor="middle">'+esc(g)+'</text>';
     series.forEach((se,si)=>{const v=se.v[gi];if(v==null){if(si===0||series.length===1)s+='<text x="'+(m.l+gw*gi+gw/2)+'" y="'+(H-m.b-8)+'" text-anchor="middle">'+(series.length===1?'not measured':'')+'</text>';else s+='<text x="'+(x0+si*(bw+2)+bw/2)+'" y="'+(H-m.b-8)+'" text-anchor="middle">n/a</text>';return}const h=Y(v),x=x0+si*(bw+2),y=H-m.b-h,r=Math.min(4,bw/2,h);
       s+='<path d="M'+x+' '+(H-m.b)+'V'+(y+r)+'Q'+x+' '+y+' '+(x+r)+' '+y+'H'+(x+bw-r)+'Q'+(x+bw)+' '+y+' '+(x+bw)+' '+(y+r)+'V'+(H-m.b)+'Z" fill="'+se.c+'"/>';
       s+='<rect class="hb" data-g="'+gi+'" x="'+(x-1)+'" y="'+m.t+'" width="'+(bw+2)+'" height="'+(H-m.t-m.b)+'" fill="transparent"/>';});
@@ -742,7 +784,7 @@ monetization(){
   card("m4","Top placements","Which ad slots actually earn",'<div class="scroll"><table><thead><tr><th>Placement</th><th>App</th><th>Format</th><th>Impressions</th><th>Revenue</th><th>eCPM</th></tr></thead><tbody>'+
     (pl.length?'':'<tr><td colspan="6" class="empty">No ad revenue events yet.</td></tr>')+pl.slice(0,8).map(p=>'<tr><td><code>'+esc(p.pl)+'</code></td><td>'+appCell(APPS.find(a=>a.name===p.app))+'</td><td>'+esc(p.fmt)+'</td><td>'+fmtK(p.imps)+'</td><td>'+fmtINR(p.rev)+'</td><td>'+fmtINR2(p.ecpm)+'</td></tr>').join("")+'</tbody></table></div>');
   return [html,()=>{
-    lineChart(byId("m1"),{x:xDates(),series:ser(apps,"adRev","active").map(s=>({...s,v:s.v.map(v=>ok(v)?v:0)})),fmt:v=>CUR+v.toFixed(2)});
+    lineChart(byId("m1"),{x:xDates(),series:ser(apps,"adRev","active").map(s=>({...s,v:s.v.map(v=>ok(v)?v:0)})),fmt:fmtINR2});
     if(!Object.keys(fmts).length)byId("m2").innerHTML='<div class="empty">No ad revenue events yet.</div>';else hBars(byId("m2"),{items:Object.entries(fmts).map(([k,v])=>({k,v})).sort((a,b)=>b.v-a.v),fmt:fmtINR,color:css("--s1")});
     groupedBars(byId("m3"),{groups:apps.map(a=>a.name),series:[{name:"LTV D7",c:css("--s1"),v:apps.map(a=>ltv(a.name,7))},{name:"LTV D30",c:css("--s2"),v:apps.map(a=>ltv(a.name,30))}],fmt:v=>CUR+v.toFixed(1)});
   }];
@@ -937,6 +979,10 @@ const TABS=[["overview","Overview","grid","How all apps are doing at a glance"],
 const byId=(id)=>document.getElementById(id);
 
 // ---------------------------------------------------------------- shell
+function cardTables(){document.querySelectorAll("#page table").forEach(t=>{const hs=[...t.querySelectorAll("thead th")].map(th=>th.innerText.replace(/\s+/g," ").trim());if(!hs.length)return;t.classList.add("cards");
+  t.querySelectorAll("tbody tr").forEach(tr=>{let i=0;for(const td of tr.children){td.setAttribute("data-label",hs[i]||"");i+=+td.colSpan||1;
+    if(i>1&&!td.colSpan_wrapped&&!(td.colSpan>1)){const w=document.createElement("span");w.className="cv";while(td.firstChild)w.appendChild(td.firstChild);td.appendChild(w);td.colSpan_wrapped=1}}})})}
+const setNav=o=>{document.querySelector(".viz-root").classList.toggle("nav-open",o);byId("menuBtn").setAttribute("aria-expanded",o)};
 function render(){
   byId("tabs").innerHTML=TABS.map(([k,l,ic])=>'<button role="tab" data-t="'+k+'" aria-selected="'+(state.tab===k)+'">'+svgIcon(ic,18)+l+'</button>').join("");
   byId("appList").innerHTML='<button data-a="All" aria-pressed="'+(state.app==="All")+'"><span class="av" style="background:linear-gradient(135deg,var(--accent),var(--accent-2))">All</span>All apps</button>'+APPS.map(a=>'<button data-a="'+esc(a.name)+'" aria-pressed="'+(state.app===a.name)+'">'+avatar(a)+esc(a.name)+'</button>').join("");
@@ -946,12 +992,14 @@ function render(){
   byId("addBtnSide").disabled=APPS.length>=MAX_APPS;byId("addBtnSide").title=APPS.length>=MAX_APPS?"The portal shows up to 8 apps":"";
   document.querySelectorAll("#rangeSeg button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.r===state.range));
   byId("rangeSeg").style.visibility=state.tab==="investment"&&LIVE&&LIVE.ads_overview&&!adsOn()?"hidden":"";
-  ADS_DRAW=null;const [html,draw]=PAGES[state.tab]();byId("page").innerHTML=html;draw();if(ADS_DRAW)ADS_DRAW();if(byId("adsFiles"))loadAdsFiles();
+  ADS_DRAW=null;const [html,draw]=PAGES[state.tab]();byId("page").innerHTML=html;draw();if(ADS_DRAW)ADS_DRAW();cardTables();if(byId("adsFiles"))loadAdsFiles();
 }
 byId("appSel").addEventListener("change",e=>{state.app=e.target.value;render()});
-byId("appList").addEventListener("click",e=>{const b=e.target.closest("button");if(b){state.app=b.dataset.a;render()}});
+byId("appList").addEventListener("click",e=>{const b=e.target.closest("button");if(b){state.app=b.dataset.a;setNav(false);render()}});
 byId("rangeSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(b){state.range=+b.dataset.r;render()}});
-byId("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){state.tab=b.dataset.t;history.replaceState(null,"","#"+state.tab);render()}});
+byId("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){state.tab=b.dataset.t;history.replaceState(null,"","#"+state.tab);setNav(false);render();scrollTo(0,0)}});
+byId("menuBtn").addEventListener("click",()=>setNav(true));byId("scrim").addEventListener("click",()=>setNav(false));
+addEventListener("keydown",e=>{if(e.key==="Escape")setNav(false)});
 // ---------------------------------------------------------------- add-app dialog (step 1: tracking checklist, step 2: Play link + details)
 const dlg=byId("addDlg"),F={play:byId("fPlay"),name:byId("fName"),pkg:byId("fPkg"),proj:byId("fProj"),ds:byId("fDs"),ev:byId("fEv"),iap:byId("fIap")};
 let step=1;
@@ -995,7 +1043,7 @@ byId("addCancel").addEventListener("click",()=>dlg.close());
 byId("addBack").addEventListener("click",()=>setStep(1));
 byId("ckList").addEventListener("click",e=>{if(e.target.matches("input[type=checkbox]"))e.stopPropagation()});
 byId("quick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const q=QUICK.find(x=>x.pkg===b.dataset.pkg);if(!q)return;F.play.value=playFor(q.pkg);syncPkg();F.name.value=q.name;F.proj.value=q.project;(q.project?F.ev:F.proj).focus()});
-byId("addBtnSide").addEventListener("click",openAdd);
+byId("addBtnSide").addEventListener("click",()=>{setNav(false);openAdd()});
 byId("page").addEventListener("change",e=>{if(e.target.id==="adsFile"){uploadAds(e.target.files[0]);e.target.value=""}});
 byId("page").addEventListener("dragover",e=>{const u=e.target.closest&&e.target.closest("#adsUpl");if(u){e.preventDefault();u.classList.add("drag")}});
 byId("page").addEventListener("dragleave",e=>{const u=e.target.closest&&e.target.closest("#adsUpl");if(u)u.classList.remove("drag")});

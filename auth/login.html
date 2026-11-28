@@ -31,7 +31,10 @@ button.go{margin-top:18px;width:100%;border:0;border-radius:12px;padding:12px;fo
 button.go:disabled{opacity:.6;cursor:wait}
 .err{min-height:20px;margin-top:12px;color:var(--critical);font-size:13px;font-weight:600}
 .foot{margin-top:18px;font-size:12px;color:var(--muted);text-align:center}
-@media (max-width:820px){body{grid-template-columns:1fr}.side{display:none}}
+.mbrand{display:none}
+@media (max-width:820px){body{grid-template-columns:1fr}.side{display:none}main{padding:20px 16px;align-items:start;padding-top:12vh}
+  .mbrand{display:flex;align-items:center;gap:12px;margin:0 0 22px}.mbrand b{display:block;font-size:16px}.mbrand small{color:var(--muted);font-size:12px}
+  form{padding:24px 20px}.foot{display:none}}
 </style>
 </head>
 <body>
@@ -42,6 +45,7 @@ button.go:disabled{opacity:.6;cursor:wait}
 </section>
 <main>
   <form id="f" autocomplete="off">
+    <div class="mbrand"><div class="mark">G</div><div><b>G-Tech Apps Portal</b><small>Powered by G-Tech</small></div></div>
     <h2>Sign in</h2>
     <p class="sub">Enter your access ID to continue.</p>
     <label for="id">Access ID</label>
