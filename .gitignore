@@ -2,11 +2,38 @@
 secrets/
 ads_spend/
 portal-demo/data.json
-refresh.log
+.env
+*.pem
+*.key
+client_secret*.json
+credentials*.json
+application_default_credentials.json
+
+# Backups / archives / exports (may contain keys or business data)
+*.zip
+*.csv
+*.tsv
+
+# Generated files (rebuilt from templates and apps.json)
+bigquery/gtech_bi_setup.sql
+bigquery/gtech_bi_load.sql
+
+# Logs
+*.log
 
 # Python
 __pycache__/
 *.pyc
+.venv/
+venv/
 
-# Backups / archives (may contain keys)
-*.zip
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings
+.claude/settings.local.json
