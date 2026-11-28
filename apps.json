@@ -1,0 +1,64 @@
+{
+  "hub_project": "gtechprojects",
+  "apps": [
+    {
+      "name": "BrainBuzz",
+      "play_store_url": "https://play.google.com/store/apps/details?id=com.app.dailybrainchallenge",
+      "package": "com.app.dailybrainchallenge",
+      "firebase_project": "brainbuzz-c42b2",
+      "bigquery_dataset": "analytics_XXXXXXXXX",
+      "core_events": [
+        "game_complete",
+        "daily_challenge_complete"
+      ],
+      "iap": true
+    },
+    {
+      "name": "Curvify",
+      "play_store_url": "https://play.google.com/store/apps/details?id=com.app.curvify",
+      "package": "com.app.curvify",
+      "firebase_project": "gtechprojects",
+      "bigquery_dataset": "analytics_XXXXXXXXX",
+      "core_events": [
+        "photo_export_completed",
+        "video_export_completed",
+        "thumbnail_export_completed"
+      ],
+      "iap": false
+    },
+    {
+      "name": "Docora",
+      "play_store_url": "https://play.google.com/store/apps/details?id=com.docora.document",
+      "package": "com.docora.document",
+      "firebase_project": "gtechprojects",
+      "bigquery_dataset": "analytics_XXXXXXXXX",
+      "core_events": [
+        "tool_complete",
+        "document_open"
+      ],
+      "iap": false
+    },
+    {
+      "name": "Apna QR",
+      "play_store_url": "https://play.google.com/store/apps/details?id=com.app.apnaqrscanner",
+      "package": "com.app.apnaqrscanner",
+      "firebase_project": "apnaqrscanner",
+      "bigquery_dataset": "analytics_XXXXXXXXX",
+      "core_events": [],
+      "iap": true
+    },
+    {
+      "name": "Radha Rani",
+      "play_store_url": "https://play.google.com/store/apps/details?id=com.radharani.app",
+      "package": "com.radharani.app",
+      "firebase_project": "gtechprojects",
+      "bigquery_dataset": "analytics_XXXXXXXXX",
+      "core_events": [
+        "video_play",
+        "mala_complete",
+        "mantra_open"
+      ],
+      "iap": false
+    }
+  ]
+}

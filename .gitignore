@@ -1,0 +1,9 @@
+# Private: never commit (keys, login hash, real business data)
+secrets/
+ads_spend/
+portal-demo/data.json
+refresh.log
+
+# Python
+__pycache__/
+*.pyc

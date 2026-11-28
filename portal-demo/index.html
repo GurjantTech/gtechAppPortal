@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G-Tech Apps Portal · Powered by G-Tech (demo)</title>
+<style>
+.viz-root{
+  color-scheme:light;
+  --bg:#f3f4f8;--surface-1:#ffffff;--surface-2:#f4f5f9;--border:#e6e8ef;
+  --text-primary:#151826;--text-secondary:#5f6577;--grid:#eef0f5;--axis:#cfd3de;
+  --side:#11142a;--side-2:#1b1f3b;--side-text:#c9cde4;--side-muted:#7d84a8;--accent:#5b6cff;--accent-2:#8a5bff;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;
+  --seq-0:#cce3fd;--seq-1:#84b9f3;--seq-2:#338ced;--seq-3:#1b64be;--seq-4:#0e3d7e;
+  --good:#0aac23;--warning:#fbb315;--critical:#dc3c3d;--good-text:#00731a;--bad-text:#b3261e;
+  --good-bg:#e5f6e8;--bad-bg:#fdeaea;--flat-bg:#eef0f5;
+  --demo-bg:#fff6dd;--demo-border:#f3d27a;
+  --shadow:0 1px 2px rgba(20,24,50,.04),0 6px 24px rgba(20,24,50,.06);
+}
+@media (prefers-color-scheme:dark){
+  .viz-root{
+    color-scheme:dark;
+    --bg:#0c0e1a;--surface-1:#151829;--surface-2:#1c2035;--border:#262a42;
+    --text-primary:#eef0fa;--text-secondary:#9aa0bb;--grid:#22263c;--axis:#3a3f5c;
+    --side:#0a0c18;--side-2:#171a30;
+    --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;
+    --seq-0:#1b2a3d;--seq-1:#1757ac;--seq-2:#257de0;--seq-3:#6aabf1;--seq-4:#b6d5f8;
+    --good-text:#6ee17f;--bad-text:#ff9a90;--good-bg:#12321a;--bad-bg:#3a1618;--flat-bg:#22263c;
+    --demo-bg:#2e2710;--demo-border:#6d5a1c;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 28px rgba(0,0,0,.25);
+  }
+}
+*{box-sizing:border-box}
+body{margin:0}
+.viz-root{font:14px/1.5 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text-primary);min-height:100vh;display:flex}
+select,button{font:inherit;color:inherit}
+/* sidebar */
+aside{width:236px;flex:none;background:var(--side);color:var(--side-text);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:20px 14px}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 8px 22px}
+.logo .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;box-shadow:0 6px 18px rgba(91,108,255,.45)}
+.logo b{color:#fff;font-size:15px;display:block;line-height:1.2}
+.logo span{font-size:11.5px;color:var(--side-muted)}
+.side-h{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--side-muted);padding:14px 10px 6px}
+#tabs{display:flex;flex-direction:column;gap:2px}
+#tabs button{display:flex;align-items:center;gap:11px;background:none;border:0;border-radius:10px;padding:9px 10px;cursor:pointer;color:var(--side-text);text-align:left;transition:background .15s}
+#tabs button:hover{background:var(--side-2)}
+#tabs button[aria-selected=true]{background:linear-gradient(90deg,rgba(91,108,255,.28),rgba(91,108,255,.08));color:#fff;font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+#tabs svg{flex:none;opacity:.9}
+#appList{display:flex;flex-direction:column;gap:2px}
+#appList button{display:flex;align-items:center;gap:10px;background:none;border:0;border-radius:10px;padding:7px 10px;cursor:pointer;color:var(--side-text);text-align:left}
+#appList button:hover{background:var(--side-2)}
+#appList button[aria-pressed=true]{background:var(--side-2);color:#fff;font-weight:600}
+.side-foot{margin-top:auto;font-size:11.5px;color:var(--side-muted);padding:10px;border-top:1px solid var(--side-2)}
+/* content */
+.content{flex:1;min-width:0}
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.bar{max-width:1320px;margin:0 auto;padding:14px 28px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.ptitle{margin-right:auto}
+.ptitle h1{margin:0;font-size:20px;font-weight:750;letter-spacing:-.02em}
+.ptitle p{margin:0;color:var(--text-secondary);font-size:12.5px}
+.ctl{display:flex;gap:8px;align-items:center;color:var(--text-secondary);font-size:12.5px}
+.ctl select{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:7px 12px;color:var(--text-primary);box-shadow:var(--shadow)}
+.seg{display:flex;background:var(--surface-1);border:1px solid var(--border);border-radius:11px;padding:3px;box-shadow:var(--shadow)}
+.seg button{background:none;border:0;padding:6px 13px;cursor:pointer;color:var(--text-secondary);border-radius:8px;font-size:13px}
+.seg button[aria-pressed=true]{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-weight:600;box-shadow:0 3px 10px rgba(91,108,255,.35)}
+main{max-width:1320px;margin:0 auto;padding:22px 28px 40px}
+.demo{display:flex;gap:10px;align-items:flex-start;background:var(--demo-bg);border:1px solid var(--demo-border);border-radius:12px;padding:10px 14px;margin-bottom:20px;font-size:13px}
+.demo b{font-weight:700}
+.grid{display:grid;gap:18px}
+.g6{grid-template-columns:repeat(auto-fit,minmax(158px,1fr))}
+.g7{grid-template-columns:repeat(auto-fit,minmax(136px,1fr))}
+.card.tile.hero-tile{border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 7%,var(--surface-1))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(460px,1fr))}
+.gap{height:18px}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:16px;padding:18px;min-width:0;box-shadow:var(--shadow)}
+.card h3{margin:0 0 2px;font-size:15px;font-weight:680;letter-spacing:-.01em}
+.card .sub{margin:0 0 14px;color:var(--text-secondary);font-size:12.5px}
+.tile{position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.tile:hover{transform:translateY(-2px)}
+.tile .top{display:flex;align-items:center;gap:10px}
+.tile .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
+.tile .label{color:var(--text-secondary);font-size:12.5px;font-weight:550}
+.tile .value{font-size:26px;font-weight:760;letter-spacing:-.025em;margin:12px 0 6px;font-variant-numeric:tabular-nums}
+.tile .foot{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;min-height:30px}
+.tile .spark{width:72px;height:30px;flex:0 1 72px;min-width:36px}
+.pill{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:650;padding:2px 8px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill.up{background:var(--good-bg);color:var(--good-text)}.pill.down{background:var(--bad-bg);color:var(--bad-text)}.pill.flat{background:var(--flat-bg);color:var(--text-secondary)}
+.vs{font-size:11.5px;color:var(--text-secondary);margin-top:4px}
+.up{color:var(--good-text)}.down{color:var(--bad-text)}.flat{color:var(--text-secondary)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 10px;font-size:12.5px;color:var(--text-secondary)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.chart{width:100%;position:relative}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart text{fill:var(--text-secondary);font-size:11px;font-variant-numeric:tabular-nums}
+.chart .lbl{fill:var(--text-primary);font-size:11.5px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:11px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td.l,th.l{text-align:left}
+th{color:var(--text-secondary);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;background:var(--surface-2)}
+th:first-child{border-top-left-radius:10px}th:last-child{border-top-right-radius:10px}
+tbody tr{transition:background .12s}
+tbody tr:hover{background:var(--surface-2)}
+tbody tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+.status{display:inline-flex;gap:6px;align-items:center;font-weight:600}
+.status svg{flex:none}
+.av{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;color:#fff;font-weight:750;font-size:11.5px;flex:none}
+.appcell{display:inline-flex;align-items:center;gap:10px;font-weight:620}
+.share{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.share .trk{width:70px;height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.share .trk i{display:block;height:100%;border-radius:99px}
+.rp{display:inline-block;min-width:52px;text-align:center;padding:2px 8px;border-radius:999px;font-weight:650;font-size:12.5px}
+.hero{position:relative;overflow:hidden;border:0;color:#fff;background:linear-gradient(120deg,#3d4bd9 0%,#6a4ce2 55%,#9b4fd8 100%);box-shadow:0 12px 34px rgba(80,70,220,.3)}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.08)}
+.hero::before{content:"";position:absolute;right:80px;bottom:-90px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.06)}
+.hero h3{color:#fff;font-size:16px}
+.hero .sub{color:rgba(255,255,255,.75)}
+.summary{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;position:relative;z-index:1}
+.summary li{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:10px 12px;display:flex;gap:10px;font-size:13px;line-height:1.45}
+.summary li .e{font-size:16px;line-height:1.2}
+.muted{color:var(--text-secondary)}
+code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface-2);padding:2px 6px;border-radius:6px}
+#tip{position:fixed;pointer-events:none;z-index:50;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--border);border-radius:10px;padding:9px 11px;font-size:12.5px;box-shadow:0 10px 30px rgba(20,24,50,.18);display:none;min-width:150px;font-variant-numeric:tabular-nums}
+#tip .t{font-weight:680;margin-bottom:5px}
+#tip .r{display:flex;justify-content:space-between;gap:14px;padding:1px 0}
+#tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.empty{padding:28px;text-align:center;color:var(--text-secondary)}
+.addbtn{display:flex;align-items:center;gap:10px;margin-top:6px;background:none;border:1px dashed var(--side-muted);border-radius:10px;padding:8px 10px;cursor:pointer;color:var(--side-text);width:100%}
+.addbtn:hover{border-color:var(--accent);color:#fff;background:var(--side-2)}
+.addbtn:disabled{opacity:.45;cursor:not-allowed}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:13px}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{border:0;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 4px 14px rgba(91,108,255,.35)}
+.btn.primary:disabled{opacity:.5;cursor:not-allowed}
+.btn.danger{color:var(--bad-text)}
+.btn.sm{padding:5px 10px;font-size:12.5px}
+.upl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px;padding:14px;border:1.5px dashed var(--border);border-radius:12px}
+.upl.drag{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.upl input[type=file]{display:none}
+.upl .msg{font-size:12.5px}.upl .msg.err{color:var(--critical)}.upl .msg.okm{color:var(--good)}
+.upl .files{flex-basis:100%;font-size:12px;display:flex;flex-direction:column;gap:4px}
+.upl .files div{display:flex;align-items:center;gap:8px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tag{white-space:nowrap;display:inline-block;font-size:11.5px;font-weight:650;padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--text-secondary)}
+.tag.new{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)}
+.evs{display:flex;flex-wrap:wrap;gap:4px;max-width:240px;white-space:normal}
+table.compact td,table.compact th{white-space:normal;padding:10px 8px;vertical-align:middle}
+table.compact code{word-break:break-all;font-size:12px}
+table.compact .appcell{min-width:150px}
+dialog{border:0;border-radius:18px;padding:0;width:min(660px,94vw);background:var(--surface-1);color:var(--text-primary);box-shadow:0 30px 80px rgba(10,12,30,.45)}
+dialog::backdrop{background:rgba(10,12,30,.55);backdrop-filter:blur(3px)}
+.dlg-h{padding:20px 22px 6px}
+.dlg-h h2{margin:0;font-size:18px;font-weight:750;letter-spacing:-.01em}
+.dlg-h p{margin:4px 0 0;color:var(--text-secondary);font-size:13px}
+.dlg-b{padding:12px 22px;display:grid;gap:12px;max-height:62vh;overflow:auto}
+.dlg-f{padding:14px 22px 20px;display:flex;justify-content:flex-end;gap:10px;border-top:1px solid var(--border)}
+.fld{display:grid;gap:5px}
+.fld label{font-size:12.5px;font-weight:620}
+.fld .hint{font-size:11.5px;color:var(--text-secondary)}
+.fld input[type=text]{font:inherit;color:var(--text-primary);background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:9px 11px;outline:none}
+.fld input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.fld input[aria-invalid=true]{border-color:var(--critical)}
+.fld .err{font-size:11.5px;color:var(--bad-text);min-height:0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px}
+.quick{display:flex;flex-wrap:wrap;gap:6px}
+.quick button{border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+.quick button:hover{border-color:var(--accent)}
+.steps{margin:0;padding-left:20px}
+.steps li{margin:6px 0}
+.dlg-b[hidden],.btn[hidden]{display:none}
+.dlg-b:focus{outline:none}
+.stepper{display:flex;gap:8px;padding:0 22px 4px}
+.stepper span{flex:1;height:4px;border-radius:99px;background:var(--surface-2)}
+.stepper span.on{background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+.ck{display:grid;gap:10px}
+.ck details{border:1px solid var(--border);border-radius:12px;background:var(--surface-1)}
+.ck details[open]{background:var(--surface-2)}
+.ck summary{list-style:none;display:flex;gap:10px;align-items:flex-start;padding:11px 12px;cursor:pointer}
+.ck summary::-webkit-details-marker{display:none}
+.ck summary input{margin-top:3px;width:16px;height:16px;accent-color:var(--accent);flex:none}
+.ck summary b{display:block;font-size:13.5px}
+.ck summary small{color:var(--text-secondary);font-size:12px}
+.ck .more{margin-left:auto;color:var(--accent);font-size:12px;font-weight:600;white-space:nowrap}
+.ck .body{padding:0 12px 12px 38px;font-size:12.5px;color:var(--text-secondary)}
+.ck pre{margin:8px 0 0;background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text-primary);overflow:auto;white-space:pre-wrap;word-break:break-word}
+.ck .ex{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-top:8px}
+.note{font-size:12px;color:var(--text-secondary);background:var(--surface-2);border-radius:10px;padding:9px 11px}
+.fld input[readonly]{opacity:.75}
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:14px}
+.pc{position:relative;border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--surface-1);display:flex;flex-direction:column;gap:8px;transition:transform .15s}
+.pc:hover{transform:translateY(-2px)}
+.pc.top{border:2px solid transparent;background:linear-gradient(var(--surface-1),var(--surface-1)) padding-box,linear-gradient(135deg,var(--accent),var(--accent-2)) border-box}
+.pc .hd{display:flex;align-items:center;gap:10px}
+.pc .hd b{font-size:14px}
+.pc .rank{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--text-secondary);background:var(--surface-2);border-radius:999px;padding:2px 8px}
+.pc.top .rank{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.pc .big{font-size:24px;font-weight:760;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pc .big.neg{color:var(--bad-text)}
+.pc .cap{font-size:11.5px;color:var(--text-secondary);margin-top:-6px}
+.pc .ln{display:flex;justify-content:space-between;font-size:12.5px;font-variant-numeric:tabular-nums}
+.pc .ln span{color:var(--text-secondary)}
+.pc .mbar{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.pc .mbar i{display:block;height:100%;border-radius:99px;background:var(--good)}
+.pc .ft{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;border-top:1px solid var(--border);padding-top:8px;margin-top:auto}
+.pbanner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.pbanner .trophy{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-size:20px;flex:none}
+.pbanner b{font-size:15px}
+.logout{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 12px;padding:9px 10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.04);color:var(--side-text);font-weight:600;font-size:13px;cursor:pointer}
+.logout:hover{background:rgba(220,60,61,.18);border-color:rgba(220,60,61,.5);color:#fff}
+.logout[hidden]{display:none}
+.powered{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--side-muted)}
+.powered .gm{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;color:#fff;font-weight:800;font-size:11px}
+.powered b{color:#fff;font-weight:700}
+.pagefoot{max-width:1320px;margin:0 auto;padding:6px 28px 26px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary)}
+.pagefoot b{background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:750}
+@media (max-width:900px){aside{display:none}.g2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="viz-root">
+<aside>
+  <div class="logo"><div class="mark">G</div><div><b>G-Tech Apps Portal</b><span id="modeTag">Play Store analytics · demo</span></div></div>
+  <div class="side-h">Reports</div>
+  <nav id="tabs" role="tablist"></nav>
+  <div class="side-h">Apps</div>
+  <div id="appList"></div>
+  <button class="addbtn" id="addBtnSide" type="button"><span class="av" style="background:var(--side-2);border:1px dashed var(--side-muted)">+</span>Add app</button>
+  <div class="side-foot"><button type="button" class="logout" id="logoutBtn" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Log out</button><div class="powered"><span class="gm">G</span><span>Powered by <b>G-Tech</b></span></div><div style="margin-top:8px" id="sideNote">Demo: sample data, not your real numbers.</div></div>
+</aside>
+<div class="content">
+<div class="topbar">
+  <div class="bar">
+    <div class="ptitle"><h1 id="ptitle">Overview</h1><p id="psub"></p></div>
+    <label class="ctl">App
+      <select id="appSel"></select>
+    </label>
+    <div class="seg" id="rangeSeg" role="group" aria-label="Period">
+      <button data-r="7">7 days</button><button data-r="30">30 days</button><button data-r="90">90 days</button>
+    </div>
+  </div>
+</div>
+<main>
+  <div class="demo" id="modeBanner"><span>⚠️</span><div><b>Demo data.</b> Every number here is randomly generated sample data, made up to show the layout. None of it is your apps' real performance. The real portal shows the same pages from your BigQuery data.</div></div>
+  <div id="page"></div>
+</main>
+<footer class="pagefoot"><span>Powered by <b>G-Tech</b> · G-Tech Apps Portal</span><span>Tracks production apps published on Google Play</span></footer>
+</div>
+<div id="tip" role="status"></div>
+<dialog id="addDlg" aria-labelledby="addTitle">
+  <form id="addForm" method="dialog" novalidate>
+    <div class="dlg-h"><h2 id="addTitle">Add a Play Store app</h2><p id="addSub"></p></div>
+    <div class="stepper" aria-hidden="true"><span id="st1" class="on"></span><span id="st2"></span></div>
+    <div class="dlg-b" id="step1">
+      <div class="note">The portal can only show what the app sends. Check each item in your app's code first. The examples show BrainBuzz's <b>format</b> (event and parameter names, value types); name the events after your own app's actions instead of copying them.</div>
+      <div class="ck" id="ckList">
+        <details><summary><input type="checkbox" required><span><b>Live on Google Play (production)</b><small>The portal tracks only published production apps, not test or debug builds.</small></span><span class="more">Details</span></summary>
+          <div class="body">You will paste the app's Play Store link in the next step. Internal, closed and open testing tracks are not tracked; debug builds should keep Analytics collection off.</div></details>
+        <details><summary><input type="checkbox" required><span><b><code>ad_revenue</code> on every ad format</b><small>Banner, interstitial, rewarded, native and app open. Without it, revenue per user, LTV and profit are unknown.</small></span><span class="more">Format</span></summary>
+          <div class="body">Send it from each ad's <code>OnPaidEventListener</code>. <span class="ex">BrainBuzz format</span>
+<pre>event: ad_revenue
+  ad_platform   string   "admob"
+  ad_format     string   rewarded | interstitial | banner | native | app_open
+  ad_source     string   network name from ResponseInfo
+  ad_unit_name  string   where in the app the ad shows (your own placement name)
+  value         double   AdValue.valueMicros / 1_000_000
+  currency      string   AdValue.currencyCode
+  precision     string   precise | estimated | publisher_provided | unknown</pre></div></details>
+        <details><summary><input type="checkbox" required><span><b>A core action event</b><small>The one thing that means a user got value. Used for activation rate.</small></span><span class="more">Format</span></summary>
+          <div class="body">snake_case, at most 40 characters, the action in the past (complete, created, sent). Add parameters that describe it. <span class="ex">BrainBuzz format</span>
+<pre>event: game_complete
+  game_name         string   which game was played
+  difficulty        string   difficulty level
+  result            string   outcome bucket
+  score             int      points scored
+  duration_seconds  int      time taken</pre>
+          For your app, think "what does a happy user do?", for example a note app might send <code>note_created</code>.</div></details>
+        <details><summary><input type="checkbox" required><span><b>Funnel steps toward that action</b><small>2-4 events before the core action, so the portal shows where new users drop off.</small></span><span class="more">Format</span></summary>
+          <div class="body"><span class="ex">BrainBuzz format</span>
+<pre>game_select   →   game_start   →   game_complete
+  each with game_name, difficulty, source (where it was started from)</pre></div></details>
+        <details><summary><input type="checkbox" required><span><b><code>screen_view</code> on main screens</b><small>Shows which screens people use.</small></span><span class="more">Format</span></summary>
+          <div class="body"><span class="ex">BrainBuzz format</span>
+<pre>event: screen_view          (Firebase standard event)
+  screen_name   string   e.g. home, settings
+  screen_class  string</pre></div></details>
+        <details><summary><input type="checkbox" required><span><b>Firebase linked: AdMob and BigQuery</b><small>AdMob → App settings → Linked services. Firebase → Integrations → BigQuery (daily export).</small></span><span class="more">Details</span></summary>
+          <div class="body">If the app sells in-app purchases or subscriptions, also link Firebase to Google Play so <code>in_app_purchase</code> is recorded automatically. A <code>paywall_view</code> event (parameter <code>source</code>) is recommended to measure purchase conversion.</div></details>
+      </div>
+      <div class="err" id="eCk"></div>
+    </div>
+    <div class="dlg-b" id="step2" hidden>
+      <div class="fld"><label>Quick fill: your other apps</label><div class="quick" id="quick"></div></div>
+      <div class="fld"><label for="fPlay">Google Play link</label><input type="text" id="fPlay" placeholder="https://play.google.com/store/apps/details?id=com.example.app" autocomplete="off" spellcheck="false"><div class="hint">Open the app on play.google.com and copy the address. The package name is read from it.</div><div class="err" id="ePlay"></div></div>
+      <div class="row2">
+        <div class="fld"><label for="fName">App name</label><input type="text" id="fName" maxlength="40" placeholder="e.g. NoteZia" autocomplete="off"><div class="err" id="eName"></div></div>
+        <div class="fld"><label for="fPkg">Package name</label><input type="text" id="fPkg" readonly tabindex="-1" placeholder="from the Play link"><div class="err" id="ePkg"></div></div>
+      </div>
+      <div class="row2">
+        <div class="fld"><label for="fProj">Firebase project ID</label><input type="text" id="fProj" placeholder="my-firebase-project" autocomplete="off" spellcheck="false"><div class="hint">Firebase console → Project settings</div><div class="err" id="eProj"></div></div>
+        <div class="fld"><label for="fDs">BigQuery dataset <span class="muted">(optional)</span></label><input type="text" id="fDs" placeholder="analytics_123456789" autocomplete="off" spellcheck="false"><div class="hint">Leave empty until the export is on</div><div class="err" id="eDs"></div></div>
+      </div>
+      <div class="fld"><label for="fEv">Core action events</label><input type="text" id="fEv" placeholder="note_created, note_synced" autocomplete="off" spellcheck="false"><div class="hint">The events from the checklist, comma separated. A new user who does one in their first 2 days counts as activated.</div><div class="err" id="eEv"></div></div>
+      <label class="chk"><input type="checkbox" id="fIap"> Sells in-app purchases or subscriptions</label>
+      <div class="err" id="eForm"></div>
+    </div>
+    <div class="dlg-f"><button class="btn" type="button" id="addCancel">Cancel</button><button class="btn" type="button" id="addBack" hidden>Back</button><button class="btn primary" type="submit" id="addSave">Continue</button></div>
+  </form>
+</dialog></dialog>
+</div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- sample data (seeded, generated in the browser)
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=rng(42);
+const noise=(a)=>1+(R()*2-1)*a;
+const APPS=[
+  {name:"BrainBuzz", pkg:"com.app.dailybrainchallenge",play:"https://play.google.com/store/apps/details?id=com.app.dailybrainchallenge",project:"brainbuzz-c42b2",dataset:"",core:["game_complete","daily_challenge_complete"],color:"--s1",dau:2100,newU:260,arpdau:1.05,iap:true, d:[.36,.16,.07],paid:.30,act:.62,
+   funnel:[["first_open",1],["game_select",.82],["game_start",.71],["game_complete",.58],["daily_challenge_complete",.21]],
+   feats:[["game_complete",.58],["game_start",.71],["game_select",.82],["daily_challenge_complete",.21],["category_select",.44],["achievements",.09],["tab_select",.51],["hint_used",.17],["leaderboard_view",.06],["settings_open",.04]]},
+  {name:"Curvify",   pkg:"com.app.curvify",play:"https://play.google.com/store/apps/details?id=com.app.curvify",project:"gtechprojects",dataset:"",core:["photo_export_completed","video_export_completed","thumbnail_export_completed"],color:"--s2",dau:1400,newU:230,arpdau:0.78,iap:false,d:[.29,.11,.04],paid:.18,act:.41,
+   funnel:[["first_open",1],["feature_opened",.74],["photo_imported",.55],["photo_export_started",.39],["photo_export_completed",.33]],
+   feats:[["photo_imported",.55],["template_selected",.48],["photo_filter_applied",.37],["photo_export_completed",.33],["video_imported",.19],["video_export_completed",.08],["thumbnail_template_selected",.12],["project_saved",.22],["video_audio_added",.05],["project_opened",.14]]},
+  {name:"Docora",    pkg:"com.docora.document",play:"https://play.google.com/store/apps/details?id=com.docora.document",project:"gtechprojects",dataset:"",core:["tool_complete","document_open"],color:"--s3",dau:1750,newU:210,arpdau:0.92,iap:false,d:[.33,.15,.08],paid:.12,act:.57,
+   funnel:[["first_open",1],["onboarding_complete",.86],["tool_open",.64],["tool_complete",.52],["document_open",.47]],
+   feats:[["document_open",.47],["tool_complete",.52],["tool_open",.64],["library_search",.23],["reader_feature",.31],["documents_import",.28],["merge",.11],["compress",.14],["annotate",.07],["split",.04]]},
+  {name:"Apna QR",   pkg:"com.app.apnaqrscanner",play:"https://play.google.com/store/apps/details?id=com.app.apnaqrscanner",project:"apnaqrscanner",dataset:"",core:[],color:"--s4",dau:900, newU:150,arpdau:0.66,iap:true, d:[.24,.09,.03],paid:.08,act:null,funnel:null,feats:null},
+  {name:"Radha Rani",pkg:"com.radharani.app",play:"https://play.google.com/store/apps/details?id=com.radharani.app",project:"gtechprojects",dataset:"",core:["video_play","mala_complete","mantra_open"],color:"--s5",dau:1250,newU:120,arpdau:0.58,iap:false,d:[.38,.19,.10],paid:.05,act:.69,
+   funnel:[["first_open",1],["onboarding_complete",.88],["mantra_open",.61],["video_play",.55],["mala_complete",.24]],
+   feats:[["video_play",.55],["mantra_open",.61],["mala_complete",.24],["favorite_toggle",.19],["category_select",.33],["video_share",.06],["search",.15],["jaap_reset",.08],["shorts_sort",.03],["video_open_youtube",.04]]},
+];
+let LIVE=null;                       // data.json from bigquery/refresh_data.py, when present
+let DAYS=180, END=new Date(2026,10,27); // demo: yesterday
+let dates=[...Array(DAYS)].map((_,i)=>{const d=new Date(END);d.setDate(d.getDate()-(DAYS-1-i));return d});
+let CUR="₹", IAP_RATE=84;           // ad-revenue currency symbol; USD -> that currency for IAP
+const daily={}; // app -> array of day rows
+function genDaily(a,noise,trend){
+  return dates.map((d,i)=>{
+    const wk=[1.08,0.97,0.96,0.97,0.99,1.03,1.1][d.getDay()];
+    const g=Math.exp(trend*(i-DAYS));
+    const active=Math.round(a.dau*g*wk*noise(.06));
+    const newU=Math.round(a.newU*g*wk*noise(.15));
+    const newPaid=Math.round(newU*a.paid*noise(.25));
+    const adRev=active*a.arpdau*noise(.12);
+    const imps=Math.round(adRev/(a.arpdau*0.11)*noise(.05));
+    const purchasers=a.iap?Math.round(active*(a.name==="BrainBuzz"?.0021:.0013)*noise(.5)):0;
+    return {active,newU,newPaid,newOrg:newU-newPaid,sessions:Math.round(active*1.9*noise(.05)),adRev,imps,
+            purchasers,iap:purchasers*(a.name==="BrainBuzz"?2.4:1.9)*noise(.2),crashes:Math.round(active*.0012*noise(.6))};
+  });
+}
+for(const a of APPS)daily[a.name]=genDaily(a,noise,a.name==="BrainBuzz"?0.0035:a.name==="Apna QR"?-0.0015:a.name==="Docora"?0.002:0.001);
+const FORMATS={"BrainBuzz":[["rewarded",.38],["interstitial",.27],["native",.14],["banner",.12],["app_open",.09]],
+  "Curvify":[["interstitial",.41],["rewarded",.24],["native",.16],["banner",.11],["app_open",.08]],
+  "Docora":[["rewarded",.34],["native",.25],["interstitial",.18],["banner",.14],["app_open",.09]],
+  "Apna QR":[["interstitial",.36],["native",.22],["banner",.2],["rewarded",.12],["app_open",.1]],
+  "Radha Rani":[["native",.37],["banner",.24],["app_open",.17],["interstitial",.14],["rewarded",.08]]};
+const PLACEMENTS={"BrainBuzz":[["rewarded","hint"],["interstitial","between_games"],["native","home_feed"],["banner","game_result"],["app_open","app_open_cold"]],
+  "Curvify":[["interstitial","export"],["rewarded","remove_tag"],["native","feed_native"],["banner","browse_banner"],["app_open","cold_start"]],
+  "Docora":[["rewarded","save_pdf"],["native","home"],["interstitial","feature"],["banner","exit_dialog"],["app_open","app_open"]],
+  "Apna QR":[["interstitial","after_scan"],["native","history"],["banner","anchored"],["rewarded","export_unlock"],["app_open","app_open"]],
+  "Radha Rani":[["native","home_feed"],["banner","jaap"],["app_open","app_open"],["interstitial","mantra_info_exit"],["rewarded","ad_free_session"]]};
+const CAMPAIGNS=[
+  {app:"BrainBuzz",src:"google / cpc",camp:"BB_India_UAC_Install",cpi:4.2},
+  {app:"BrainBuzz",src:"google / cpc",camp:"BB_tCPA_GameComplete",cpi:9.8},
+  {app:"Curvify",src:"google / cpc",camp:"CV_UAC_Editors",cpi:11.5},
+  {app:"Docora",src:"google / cpc",camp:"DC_PDF_Search",cpi:7.4},
+  {app:"Apna QR",src:"google / cpc",camp:"AQ_Scanner_Broad",cpi:5.1},
+];
+
+// ---------------------------------------------------------------- apps added by the user (kept in this browser)
+const SLOTS=["--s1","--s2","--s3","--s4","--s5","--s6","--s7","--s8"];
+const MAX_APPS=SLOTS.length;               // the palette has 8 colours that stay distinguishable
+const STORE="gtech_portal_custom_apps_v1";
+const QUICK=[{name:"ApnaMood",pkg:"com.app.apnamood",project:"",core:""},
+  {name:"NoteZia",pkg:"com.appgurjant.stickynotes",project:"stickynoteversion2",core:""},
+  {name:"Roman Numeral Converter",pkg:"com.app.romannumber",project:"romannumberconvertor",core:""}];
+const RX={play:/^https:\/\/play\.google\.com\/store\/apps\/details\?(?:[^#]*&)?id=([a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_]+)+)(?:[&#].*)?$/,pkg:/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+)+$/,proj:/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/,ds:/^analytics_[0-9]+$/,ev:/^[a-zA-Z][a-zA-Z0-9_]{0,39}$/,name:/^[^'"\\<>]{1,40}$/};
+function hashStr(t){let h=2166136261;for(let k=0;k<t.length;k++)h=Math.imul(h^t.charCodeAt(k),16777619);return h>>>0}
+function loadCustom(){try{const v=JSON.parse(localStorage.getItem(STORE)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}}
+function saveCustom(){try{localStorage.setItem(STORE,JSON.stringify(APPS.filter(a=>a.custom).map(a=>a.cfg)))}catch(e){}}
+const playFor=(pkg)=>"https://play.google.com/store/apps/details?id="+pkg;
+function pkgFromPlay(u){const m=RX.play.exec((u||"").trim());return m?m[1]:null}
+function validCfg(c){if(c&&typeof c==="object"&&!c.play&&RX.pkg.test(c.pkg||""))c.play=playFor(c.pkg);return c&&typeof c==="object"&&pkgFromPlay(c.play)===c.pkg&&RX.name.test(c.name||"")&&RX.pkg.test(c.pkg||"")&&(!c.project||RX.proj.test(c.project))&&(!c.dataset||RX.ds.test(c.dataset))&&Array.isArray(c.core)&&c.core.every(e=>RX.ev.test(e))&&SLOTS.includes(c.slot)}
+function addAppFromConfig(c){
+  const r=rng(hashStr(c.pkg)),nz=(x)=>1+(r()*2-1)*x;
+  const d=[.25+r()*.13,.08+r()*.08,.03+r()*.05].sort((x,y)=>y-x);
+  const a={name:c.name,pkg:c.pkg,play:playFor(c.pkg),project:c.project,dataset:c.dataset,core:c.core,custom:true,cfg:c,color:c.slot,
+    dau:Math.round(500+r()*1500),newU:Math.round(70+r()*200),arpdau:+(0.45+r()*0.65).toFixed(2),iap:!!c.iap,d,paid:r()*.18,
+    act:c.core.length?.3+r()*.4:null,funnel:null,feats:null};
+  if(c.core.length){
+    let share=1;a.funnel=[["first_open",1],["onboarding_complete",share=.8+r()*.15]];
+    for(const e of c.core){share*=.55+r()*.35;a.funnel.push([e,share])}
+    a.feats=[...c.core.map((e,k)=>[e,a.funnel[k+2][1]]),["onboarding_complete",a.funnel[1][1]],["settings_open",.03+r()*.05],["share",.04+r()*.1],["search",.08+r()*.2],["notification_open",.1+r()*.2]];
+  }
+  if(LIVE){a.pending=true;a.d=[null,null,null];a.act=null;a.funnel=null;a.feats=null;daily[a.name]=dates.map(()=>({active:0,newU:0,newPaid:0,newOrg:0,sessions:0,adRev:0,imps:0,purchasers:0,iap:0,crashes:0}));FORMATS[a.name]=[];PLACEMENTS[a.name]=[];APPS.push(a);return}
+  daily[a.name]=genDaily(a,nz,r()*.005-.0015);
+  const f=[["interstitial",.3+r()*.15],["rewarded",.15+r()*.15],["native",.15+r()*.1],["banner",.12],["app_open",.08]];const t=f.reduce((x,y)=>x+y[1],0);
+  FORMATS[a.name]=f.map(([k,v])=>[k,v/t]).sort((x,y)=>y[1]-x[1]);
+  PLACEMENTS[a.name]=FORMATS[a.name].map(([k])=>[k,({interstitial:"natural_break",rewarded:"unlock",native:"home_feed",banner:"bottom_banner",app_open:"app_open"})[k]]);
+  APPS.push(a);
+}
+function loadCustomApps(){for(const c of loadCustom()){if(validCfg(c)&&APPS.length<MAX_APPS&&!APPS.some(a=>a.name===c.name||a.pkg===c.pkg))addAppFromConfig(c)}}
+function removeApp(name){
+  const ix=APPS.findIndex(a=>a.name===name&&a.custom);if(ix<0)return;
+  APPS.splice(ix,1);delete daily[name];delete FORMATS[name];delete PLACEMENTS[name];saveCustom();
+  if(state.app===name)state.app="All";
+}
+function appsJson(){
+  return JSON.stringify({hub_project:"gtechprojects",apps:APPS.map(a=>({name:a.name,play_store_url:playFor(a.pkg),package:a.pkg,firebase_project:a.project||"",bigquery_dataset:a.dataset||"analytics_XXXXXXXXX",core_events:a.core||[],iap:!!a.iap}))},null,2)+"\n";
+}
+function downloadAppsJson(){
+  const url=URL.createObjectURL(new Blob([appsJson()],{type:"application/json"}));
+  const l=document.createElement("a");l.href=url;l.download="apps.json";document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+// ---------------------------------------------------------------- state & helpers
+const state={app:"All",range:30,tab:"overview"};
+const appsInScope=()=>state.app==="All"?APPS:APPS.filter(a=>a.name===state.app);
+const css=(v)=>getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(v).trim();
+const fmtInt=(n)=>Math.round(n).toLocaleString("en-IN");
+const fmtK=(n)=>Math.abs(n)>=1e5?(n/1e5).toFixed(1)+"L":Math.abs(n)>=1000?(n/1000).toFixed(1)+"k":Math.round(n).toString();
+const ok=(n)=>typeof n==="number"&&Number.isFinite(n);
+const fmtINR=(n)=>!ok(n)?"—":CUR+(Math.abs(n)>=1e5?(n/1e5).toFixed(2)+"L":(CUR!=="₹"&&Math.abs(n)<100&&n!==0)?n.toFixed(2):Math.round(n).toLocaleString("en-IN"));
+const fmtINR2=(n)=>!ok(n)?"—":CUR+(n!==0&&Math.abs(n)<0.01?n.toFixed(4):n.toFixed(2));
+const fmtUSD=(n)=>"$"+Math.round(n).toLocaleString("en-US");
+const pct=(n,d=1)=>!ok(n)?"—":(n*100).toFixed(d)+"%";
+const dlabel=(d)=>d.toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+const esc=(s)=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function slice(app,offset=0){const arr=daily[app]||[];const end=DAYS-offset;if(end<=0)return [];return arr.slice(Math.max(0,end-state.range),end)}
+const NOPREV={active:null,newU:null,newPaid:null,adRev:null,iap:null,purchasers:null,imps:null,crashes:null,sessions:null,avgDau:null,arpdau:null};
+function sum(rows,k){return rows.reduce((s,r)=>s+(r[k]||0),0)}
+function totals(offset=0){
+  if(offset&&DAYS<state.range+offset)return NOPREV;   // not enough history for the previous period
+  const t={active:0,newU:0,newPaid:0,adRev:0,iap:0,purchasers:0,imps:0,crashes:0,sessions:0};
+  for(const a of appsInScope()){const rows=slice(a.name,offset);for(const k in t)t[k]+=sum(rows,k)}
+  const nd=Math.max(1,Math.min(state.range,DAYS-offset));t.avgDau=t.active/nd;t.arpdau=t.active?t.adRev/t.active:null;return t;
+}
+function retention(app,ch){ // demo: retention per app, slightly lower for paid
+  if(LIVE){const r=(LIVE.retention[app]||{})[ch];return r?[r.d1.rate,r.d7.rate,r.d30.rate]:[null,null,null]}
+  const a=APPS.find(x=>x.name===app);const f=ch==="Paid"?(app==="BrainBuzz"?.92:.78):1;
+  return a.d.map(v=>v*f);
+}
+function scopeRet(){ // weighted by new users
+  if(LIVE){const acc=[[0,0],[0,0],[0,0]];for(const a of appsInScope())for(const ch of Object.values(LIVE.retention[a.name]||{}))["d1","d7","d30"].forEach((k,i)=>{if(ok(ch[k].rate)){acc[i][0]+=ch[k].rate*ch[k].n;acc[i][1]+=ch[k].n}});return acc.map(([x,n])=>n?x/n:null)}
+  let w=0,acc=[0,0,0];for(const a of appsInScope()){const n=sum(slice(a.name),"newU");w+=n;a.d.forEach((v,i)=>acc[i]+=v*n)}
+  return acc.map(v=>v/w);
+}
+function retN(){let n=0;if(LIVE)for(const a of appsInScope())for(const ch of Object.values(LIVE.retention[a.name]||{}))n+=ch.d7.n||0;return n}
+function ltv(app,day){if(LIVE){const l=LIVE.ltv[app];const n=l&&l["n"+day];return n?l["a"+day]/n:null}const a=APPS.find(x=>x.name===app);const k=a.d;const curve=day===7?(1+k[0]*1.6+k[1]*4.2):(1+k[0]*1.6+k[1]*5+k[2]*17);return a.arpdau*curve*1.25}
+
+// ---------------------------------------------------------------- tooltip
+const tip=document.getElementById("tip");
+function showTip(e,title,rows){
+  tip.innerHTML='<div class="t">'+esc(title)+'</div>'+rows.map(r=>'<div class="r"><span>'+(r.c?'<i style="background:'+r.c+'"></i>':'')+esc(r.k)+'</span><b>'+esc(r.v)+'</b></div>').join("");
+  tip.style.display="block";
+  const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+14;
+  if(x+w>innerWidth-8)x=e.clientX-w-14; if(y+h>innerHeight-8)y=e.clientY-h-14;
+  tip.style.left=x+"px";tip.style.top=y+"px";
+}
+const hideTip=()=>{tip.style.display="none"};
+
+// ---------------------------------------------------------------- charts (inline SVG)
+const NS="http://www.w3.org/2000/svg";
+function niceMax(v){if(v<=0)return 1;const st=v/4;const p=Math.pow(10,Math.floor(Math.log10(st)));const m=st/p;return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p*4}
+function legend(series){return '<div class="legend">'+series.map(s=>'<span><i style="background:'+s.c+'"></i>'+esc(s.name)+'</span>').join("")+'</div>'}
+function axisY(W,H,m,max,fmt){let g="";for(let i=0;i<=4;i++){const v=max*i/4,y=m.t+(H-m.t-m.b)*(1-i/4);g+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y+'" y2="'+y+'" stroke="'+(i===0?css("--axis"):css("--grid"))+'" stroke-width="1"/><text x="'+(m.l-8)+'" y="'+(y+4)+'" text-anchor="end">'+esc(fmt(v))+'</text>'}return g}
+
+function lineChart(el,{x,series,fmt,height=240}){
+  const W=el.clientWidth||600,H=height,m={t:10,r:16,b:26,l:52};
+  const max=niceMax(Math.max(...series.flatMap(s=>s.v)));const n=x.length;
+  const X=i=>m.l+(W-m.l-m.r)*(n===1?.5:i/(n-1)),Y=v=>m.t+(H-m.t-m.b)*(1-v/max);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" height="'+H+'" role="img">'+axisY(W,H,m,max,fmt);
+  const ticks=Math.min(6,n);for(let k=0;k<ticks;k++){const i=Math.round(k*(n-1)/Math.max(1,ticks-1));s+='<text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="middle">'+dlabel(x[i])+'</text>'}
+  if(series.length===1){const se=series[0],gid="g"+(el.id||"x");s+='<defs><linearGradient id="'+gid+'" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="'+se.c+'" stop-opacity=".22"/><stop offset="1" stop-color="'+se.c+'" stop-opacity="0"/></linearGradient></defs><path d="'+se.v.map((v,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1)).join("")+'L'+X(n-1)+' '+(H-m.b)+'L'+X(0)+' '+(H-m.b)+'Z" fill="url(#'+gid+')"/>'}
+  for(const se of series){s+='<path d="'+se.v.map((v,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1)).join("")+'" fill="none" stroke="'+se.c+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'}
+  s+='<line class="xh" y1="'+m.t+'" y2="'+(H-m.b)+'" stroke="'+css("--axis")+'" stroke-width="1" style="display:none"/><g class="dots"></g><rect class="hit" x="'+m.l+'" y="0" width="'+(W-m.l-m.r)+'" height="'+H+'" fill="transparent"/></svg>';
+  el.innerHTML=(series.length>1?legend(series):"")+'<div class="chart">'+s+'</div>';
+  const svg=el.querySelector("svg"),xh=svg.querySelector(".xh"),dots=svg.querySelector(".dots");
+  svg.querySelector(".hit").addEventListener("mousemove",e=>{
+    const r=svg.getBoundingClientRect();const px=(e.clientX-r.left)*(W/r.width);
+    const i=Math.max(0,Math.min(n-1,Math.round((px-m.l)/(W-m.l-m.r)*(n-1))));
+    xh.setAttribute("x1",X(i));xh.setAttribute("x2",X(i));xh.style.display="";
+    dots.innerHTML=series.map(se=>'<circle cx="'+X(i)+'" cy="'+Y(se.v[i])+'" r="4" fill="'+se.c+'" stroke="'+css("--surface-1")+'" stroke-width="2"/>').join("");
+    showTip(e,x[i].toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"}),[...series].sort((a,b)=>b.v[i]-a.v[i]).map(se=>({k:se.name,v:fmt(se.v[i]),c:se.c})));
+  });
+  svg.querySelector(".hit").addEventListener("mouseleave",()=>{xh.style.display="none";dots.innerHTML="";hideTip()});
+}
+
+function stackedBars(el,{x,series,fmt,height=240}){
+  const W=el.clientWidth||600,H=height,m={t:10,r:16,b:26,l:52},n=x.length;
+  const tot=x.map((_,i)=>series.reduce((a,s)=>a+s.v[i],0));const max=niceMax(Math.max(...tot));
+  const bw=(W-m.l-m.r)/n,gap=n>60?1:2,w=Math.max(1,bw-gap),Y=v=>(H-m.t-m.b)*v/max;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" height="'+H+'" role="img">'+axisY(W,H,m,max,fmt);
+  const ticks=Math.min(6,n);for(let k=0;k<ticks;k++){const i=Math.round(k*(n-1)/Math.max(1,ticks-1));s+='<text x="'+(m.l+bw*i+bw/2)+'" y="'+(H-8)+'" text-anchor="middle">'+dlabel(x[i])+'</text>'}
+  for(let i=0;i<n;i++){let base=H-m.b;const bx=m.l+bw*i+gap/2;
+    series.forEach((se,j)=>{const h=Y(se.v[i]);if(h<=0)return;const top=j===series.length-1;const yy=base-h;
+      const segH=Math.max(0,h-(j>0?1:0));
+      if(top&&w>=6){const r=Math.min(3,w/2,segH);s+='<path d="M'+bx+' '+(base)+'V'+(yy+r)+'Q'+bx+' '+yy+' '+(bx+r)+' '+yy+'H'+(bx+w-r)+'Q'+(bx+w)+' '+yy+' '+(bx+w)+' '+(yy+r)+'V'+base+'Z" fill="'+se.c+'"/>'}
+      else s+='<rect x="'+bx+'" y="'+yy+'" width="'+w+'" height="'+segH+'" fill="'+se.c+'"/>';
+      base=yy-(n>60?0:1);});
+    s+='<rect class="hb" data-i="'+i+'" x="'+(m.l+bw*i)+'" y="'+m.t+'" width="'+bw+'" height="'+(H-m.t-m.b)+'" fill="transparent"/>';
+  }
+  s+='</svg>';el.innerHTML=legend(series)+'<div class="chart">'+s+'</div>';
+  el.querySelectorAll(".hb").forEach(r=>{r.addEventListener("mousemove",e=>{const i=+r.dataset.i;showTip(e,x[i].toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"}),[...series.map(se=>({k:se.name,v:fmt(se.v[i]),c:se.c})).reverse(),{k:"Total",v:fmt(tot[i])}])});r.addEventListener("mouseleave",hideTip)});
+}
+
+function groupedBars(el,{groups,series,fmt,height=240}){
+  const W=el.clientWidth||600,H=height,m={t:18,r:16,b:30,l:52};
+  const max=niceMax(Math.max(...series.flatMap(s=>s.v)));const gw=(W-m.l-m.r)/groups.length;
+  const inner=Math.min(gw*.78,series.length*34),bw=inner/series.length-2,Y=v=>(H-m.t-m.b)*v/max;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" height="'+H+'" role="img">'+axisY(W,H,m,max,fmt);
+  groups.forEach((g,gi)=>{const x0=m.l+gw*gi+(gw-inner)/2;s+='<text class="lbl" x="'+(m.l+gw*gi+gw/2)+'" y="'+(H-10)+'" text-anchor="middle">'+esc(g)+'</text>';
+    series.forEach((se,si)=>{const v=se.v[gi];if(v==null){if(si===0||series.length===1)s+='<text x="'+(m.l+gw*gi+gw/2)+'" y="'+(H-m.b-8)+'" text-anchor="middle">'+(series.length===1?'not measured':'')+'</text>';else s+='<text x="'+(x0+si*(bw+2)+bw/2)+'" y="'+(H-m.b-8)+'" text-anchor="middle">n/a</text>';return}const h=Y(v),x=x0+si*(bw+2),y=H-m.b-h,r=Math.min(4,bw/2,h);
+      s+='<path d="M'+x+' '+(H-m.b)+'V'+(y+r)+'Q'+x+' '+y+' '+(x+r)+' '+y+'H'+(x+bw-r)+'Q'+(x+bw)+' '+y+' '+(x+bw)+' '+(y+r)+'V'+(H-m.b)+'Z" fill="'+se.c+'"/>';
+      s+='<rect class="hb" data-g="'+gi+'" x="'+(x-1)+'" y="'+m.t+'" width="'+(bw+2)+'" height="'+(H-m.t-m.b)+'" fill="transparent"/>';});
+  });
+  s+='</svg>';el.innerHTML=(series.length>1?legend(series):"")+'<div class="chart">'+s+'</div>';
+  el.querySelectorAll(".hb").forEach(r=>{r.addEventListener("mousemove",e=>{const gi=+r.dataset.g;showTip(e,groups[gi],series.map(se=>({k:se.name,v:se.v[gi]==null?"n/a":fmt(se.v[gi]),c:se.c})))});r.addEventListener("mouseleave",hideTip)});
+}
+
+function hBars(el,{items,fmt,color,extra}){
+  const W=el.clientWidth||500,rowH=26,m={l:Math.min(190,W*.42),r:70},H=items.length*rowH+4;
+  const max=Math.max(...items.map(i=>i.v))||1;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" height="'+H+'" role="img">';
+  items.forEach((it,i)=>{const y=i*rowH+4,w=Math.max(2,(W-m.l-m.r)*it.v/max),r=Math.min(4,w/2);
+    s+='<text class="lbl" x="'+(m.l-10)+'" y="'+(y+14)+'" text-anchor="end">'+esc(it.k)+'</text>';
+    s+='<path d="M'+m.l+' '+(y+2)+'H'+(m.l+w-r)+'Q'+(m.l+w)+' '+(y+2)+' '+(m.l+w)+' '+(y+2+r)+'V'+(y+18-r)+'Q'+(m.l+w)+' '+(y+18)+' '+(m.l+w-r)+' '+(y+18)+'H'+m.l+'Z" fill="'+(it.c||color)+'"/>';
+    s+='<text x="'+(m.l+w+6)+'" y="'+(y+14)+'">'+esc(fmt(it.v))+'</text>';
+    s+='<rect class="hb" data-i="'+i+'" x="0" y="'+y+'" width="'+W+'" height="'+rowH+'" fill="transparent"/>';});
+  s+='</svg>';el.innerHTML='<div class="chart">'+s+'</div>';
+  el.querySelectorAll(".hb").forEach(r=>{r.addEventListener("mousemove",e=>{const it=items[+r.dataset.i];showTip(e,it.k,[{k:"Value",v:fmt(it.v)},...(extra?extra(it):[])])});r.addEventListener("mouseleave",hideTip)});
+}
+
+function heatmap(el,{rows,cols,vals,fmt,max}){
+  const W=el.clientWidth||600,m={l:86,t:22},cw=(W-m.l)/cols.length,ch=26,H=m.t+rows.length*ch;
+  const steps=["--seq-0","--seq-1","--seq-2","--seq-3","--seq-4"].map(css);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" height="'+H+'" role="img">';
+  cols.forEach((c,j)=>s+='<text class="lbl" x="'+(m.l+cw*j+cw/2)+'" y="14" text-anchor="middle">'+esc(c)+'</text>');
+  rows.forEach((r,i)=>{s+='<text class="lbl" x="'+(m.l-8)+'" y="'+(m.t+ch*i+17)+'" text-anchor="end">'+esc(r)+'</text>';
+    cols.forEach((c,j)=>{const v=vals[i][j];const x=m.l+cw*j+1,y=m.t+ch*i+1;
+      if(v==null){s+='<rect x="'+x+'" y="'+y+'" width="'+(cw-2)+'" height="'+(ch-2)+'" rx="3" fill="'+css("--surface-2")+'"/><text x="'+(x+cw/2-1)+'" y="'+(y+16)+'" text-anchor="middle">·</text>';return}
+      const k=Math.min(4,Math.floor(v/max*5));
+      s+='<rect x="'+x+'" y="'+y+'" width="'+(cw-2)+'" height="'+(ch-2)+'" rx="3" fill="'+steps[k]+'"/><text x="'+(x+cw/2-1)+'" y="'+(y+16)+'" text-anchor="middle" style="fill:'+(k>=3?(matchMedia("(prefers-color-scheme: dark)").matches?"#191919":"#ffffff"):css("--text-primary"))+'">'+esc(fmt(v))+'</text>';
+      s+='<rect class="hb" data-i="'+i+'" data-j="'+j+'" x="'+x+'" y="'+y+'" width="'+(cw-2)+'" height="'+(ch-2)+'" fill="transparent"/>';});
+  });
+  s+='</svg>';el.innerHTML='<div class="chart">'+s+'</div>';
+  el.querySelectorAll(".hb").forEach(r=>{r.addEventListener("mousemove",e=>{const i=+r.dataset.i,j=+r.dataset.j;showTip(e,"Cohort "+rows[i],[{k:cols[j]+" retention",v:fmt(vals[i][j])}])});r.addEventListener("mouseleave",hideTip)});
+}
+
+const ICON={good:'<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="7" fill="var(--good)"/><path d="M4 7.2l2 2 4-4.4" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>',
+  warning:'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1l6.5 12H.5z" fill="var(--warning)"/><path d="M7 5.2v3.6" stroke="#191919" stroke-width="1.6" stroke-linecap="round"/><circle cx="7" cy="10.8" r=".9" fill="#191919"/></svg>',
+  critical:'<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="7" fill="var(--critical)"/><path d="M4.6 4.6l4.8 4.8M9.4 4.6l-4.8 4.8" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>'};
+const status=(kind,label)=>'<span class="status">'+ICON[kind]+esc(label)+'</span>';
+
+// ---------------------------------------------------------------- pages
+const INIT={"BrainBuzz":"BB","Curvify":"CV","Docora":"DC","Apna QR":"QR","Radha Rani":"RR"};
+const initials=(n)=>INIT[n]||esc((n.trim().split(/\s+/).length>1?n.trim().split(/\s+/).slice(0,2).map(w=>w[0]):[...n.trim().slice(0,2)]).join("").toUpperCase());
+const avatar=(a,size=28)=>'<span class="av" style="width:'+size+'px;height:'+size+'px;background:linear-gradient(135deg,'+css(a.color)+',color-mix(in srgb,'+css(a.color)+' 70%,#000))">'+initials(a.name)+'</span>';
+const appCell=(a,rank)=>'<span class="appcell">'+(rank?'<span class="muted" style="width:14px;font-weight:600">'+rank+'</span>':'')+avatar(a)+esc(a.name)+'</span>';
+function card(id,title,sub,body=""){return '<div class="card"><h3>'+esc(title)+'</h3>'+(sub?'<p class="sub">'+esc(sub)+'</p>':'')+'<div id="'+id+'">'+body+'</div></div>'}
+const IC={
+  users:'<path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="4"/><path d="M22 19v-1a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  userplus:'<path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+  rupee:'<path d="M6 4h12M6 9h12M9 4c3 0 5 2 5 5s-2 5-5 5H6l8 7"/>',
+  cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11L21 7H6"/>',
+  chart:'<path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/>',
+  repeat:'<path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  leaf:'<path d="M5 21c0-9 6-15 16-16-1 10-7 16-16 16z"/><path d="M5 21l8-8"/>',
+  percent:'<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  activity:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+};
+const svgIcon=(k,size=18,color="currentColor")=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="'+color+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[k]+'</svg>';
+function scopeDaily(key,div){const apps=appsInScope();const L=Math.min(state.range,DAYS);return [...Array(L)].map((_,i)=>{let a=0,b=0;for(const ap of apps){const r=slice(ap.name)[i];if(!r)continue;a+=r[key]||0;if(div)b+=r[div]||0}return div?(b?a/b:0):a})}
+function spark(v){if(!v||v.length<2)return "";const W=96,H=30,mn=Math.min(...v),mx=Math.max(...v),rg=mx-mn||1;
+  const pts=v.map((y,i)=>[(i/(v.length-1))*W,H-3-(y-mn)/rg*(H-8)]);const d=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join("");
+  const id="sp"+Math.random().toString(36).slice(2,8);const ac=css("--accent");
+  return '<svg class="spark" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="'+ac+'" stop-opacity=".28"/><stop offset="1" stop-color="'+ac+'" stop-opacity="0"/></linearGradient></defs><path d="'+d+'L'+W+' '+H+'L0 '+H+'Z" fill="url(#'+id+')"/><path d="'+d+'" fill="none" stroke="'+ac+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>'}
+function tile(label,val,cur,prev,fmt,goodUp=true,note,x={}){
+  let d="";if(ok(prev)&&prev!==0&&ok(cur)){const ch=(cur-prev)/Math.abs(prev);const cls=Math.abs(ch)<.005?"flat":((ch>0)===goodUp?"up":"down");d='<div><span class="pill '+cls+'">'+(ch>0?"▲ ":ch<0?"▼ ":"")+pct(Math.abs(ch))+'</span><div class="vs">vs prev. '+state.range+'d</div></div>'}
+  else if(note)d='<div class="vs">'+esc(note)+'</div>';
+  else if(LIVE&&prev!==undefined&&DAYS<2*state.range)d='<div class="vs" title="A comparison needs '+(2*state.range)+' days of data">No comparison yet</div>';
+  const ac=css("--accent");
+  return '<div class="card tile'+(x.hero?' hero-tile':'')+'" title="'+(x.hero?'Ad revenue + IAP revenue (IAP converted to '+CUR.trim()+'), before Google Play\'s fee':'')+'"><div class="top">'+(x.ic?'<div class="ic" style="background:color-mix(in srgb,'+ac+' 13%,transparent)">'+svgIcon(x.ic,18,ac)+'</div>':'')+'<div class="label">'+esc(label)+'</div></div><div class="value">'+esc(fmt(val))+'</div><div class="foot">'+d+spark(x.spark)+'</div></div>';
+}
+const ser=(apps,key,div)=>apps.map(a=>({name:a.name,c:css(a.color),v:slice(a.name).map(r=>div?r[key]/r[div]:r[key])}));
+const xDates=()=>dates.slice(Math.max(0,DAYS-state.range));
+
+const PAGES={
+overview(){
+  const t=totals(0),p=totals(state.range),ret=scopeRet();
+  const apps=appsInScope();
+  const rows=APPS.map(a=>{const r=slice(a.name);const act=sum(r,"active"),rev=sum(r,"adRev");return {a,dau:act/Math.max(1,r.length),newU:sum(r,"newU"),rev,arpdau:act?rev/act:null,iap:sum(r,"iap"),d1:a.d[0],d7:a.d[1],ltv30:ltv(a.name,30)}}).sort((x,y)=>y.rev-x.rev);
+  const best=rows[0],withRet=rows.filter(r=>ok(r.d7)),bestRet=[...withRet].sort((x,y)=>y.d7-x.d7)[0],worst=[...withRet].sort((x,y)=>x.d7-y.d7)[0];
+  const growth=DAYS<2*state.range?[]:APPS.map(a=>{const c=sum(slice(a.name),"active"),pv=sum(slice(a.name,state.range),"active");return {a,g:pv?(c-pv)/pv:null}}).filter(x=>ok(x.g)).sort((x,y)=>y.g-x.g);
+  const rn=retN();
+  const totRev=x=>x.adRev+x.iap*IAP_RATE,ad=scopeDaily("adRev"),ip=scopeDaily("iap");
+  const html='<div class="grid g7">'+
+    tile("Total revenue",totRev(t),totRev(t),totRev(p),fmtINR,true,null,{ic:"rupee",spark:ad.map((v,i)=>v+ip[i]*IAP_RATE),hero:true})+
+    tile("Daily active users",t.avgDau,t.avgDau,p.avgDau,fmtInt,true,null,{ic:"users",spark:scopeDaily("active")})+
+    tile("New users",t.newU,t.newU,p.newU,fmtInt,true,null,{ic:"userplus",spark:scopeDaily("newU")})+
+    tile("Ad revenue",t.adRev,t.adRev,p.adRev,fmtINR,true,null,{ic:"rupee",spark:scopeDaily("adRev")})+
+    tile("IAP revenue",t.iap,t.iap,p.iap,fmtUSD,true,null,{ic:"cart",spark:scopeDaily("iap")})+
+    tile("ARPDAU (ads)",t.arpdau,t.arpdau,p.arpdau,fmtINR2,true,null,{ic:"chart",spark:scopeDaily("adRev","active")})+
+    tile("D7 retention",ret[1],ret[1],null,v=>pct(v),true,LIVE?("Based on "+fmtInt(rn)+" new users"+(rn<100?" · small sample":"")):"New users in this period, weighted",{ic:"repeat"})+
+  '</div><div class="gap"></div>'+
+  '<h2 style="margin:4px 0 12px;font-size:17px;font-weight:750;letter-spacing:-.01em">Which app is profitable for you?</h2>'+profitSection()+
+  '<div class="card hero"><h3>✨ Weekly summary</h3><p class="sub">'+(LIVE?'Written automatically from your '+SRC()+' data on this page.':'Written automatically from the numbers on this page. In this demo the numbers are made up, so the sentences are too.')+'</p><ul class="summary">'+
+    (best&&best.rev>0?'<li><span class="e">🏆</span><span><b>'+esc(best.a.name)+'</b> earns the most ad revenue: '+fmtINR(best.rev)+' in the last '+state.range+' days ('+pct(best.rev/rows.reduce((s,r)=>s+r.rev,0),0)+' of the total).</span></li>':'<li><span class="e">💤</span><span>No ad revenue recorded in this period yet. It appears once the app updates that send <code>ad_revenue</code> are installed.</span></li>')+
+    (growth.length>1?'<li><span class="e">📈</span><span>Fastest growing: <b>'+esc(growth[0].a.name)+'</b> ('+(growth[0].g>=0?"+":"")+pct(growth[0].g)+' active users vs the previous period). Shrinking most: <b>'+esc(growth[growth.length-1].a.name)+'</b> ('+pct(growth[growth.length-1].g)+').</span></li>':'<li><span class="e">📈</span><span>Growth comparison appears after '+(2*state.range)+' days of data.</span></li>')+
+    (withRet.length>1?'<li><span class="e">🔁</span><span>Best D7 retention: <b>'+esc(bestRet.a.name)+'</b> ('+pct(bestRet.d7)+'). Weakest: <b>'+esc(worst.a.name)+'</b> ('+pct(worst.d7)+'), so fix retention there before spending on installs.'+(LIVE&&rn<100?' Small sample: treat as a hint.':'')+'</span></li>':'<li><span class="e">🔁</span><span>D7 retention appears once install cohorts are at least 7 days old.</span></li>')+
+    (()=>{const nc=APPS.filter(a=>!a.core||!a.core.length).map(a=>a.name);return nc.length?'<li><span class="e">⚠️</span><span><b>'+esc(nc.join(", "))+'</b> '+(nc.length>1?'have':'has')+' no core action events, so activation and feature usage cannot be measured (see Apps page).</span></li>':''})()+
+  '</ul></div><div class="gap"></div>'+
+  '<div class="grid g2">'+card("c1","Daily active users",apps.length>1?"One line per app":"")+card("c2","Ad revenue per day",apps.length>1?"Stacked by app, "+CUR:CUR)+'</div><div class="gap"></div>'+
+  card("c3","App ranking","Sorted by ad revenue. Hover a chart for exact values.",
+    '<div class="scroll"><table><thead><tr><th>App</th><th>Avg DAU</th><th>New users</th><th>Ad revenue</th><th>ARPDAU</th><th>IAP revenue</th><th>D1</th><th>D7</th><th>LTV D30 / install</th></tr></thead><tbody>'+
+    rows.map((r,ix)=>{const tot=rows.reduce((s,q)=>s+q.rev,0);const c=css(r.a.color);const rk=(v,g,b)=>!ok(v)?"flat":v>=g?"up":v<b?"down":"flat";
+      return '<tr><td>'+appCell(r.a,ix+1)+'</td><td>'+fmtInt(r.dau)+'</td><td>'+fmtInt(r.newU)+'</td><td><div class="share"><b>'+fmtINR(r.rev)+'</b><span class="trk"><i style="width:'+(tot?r.rev/tot*100*2.2:0).toFixed(0)+'%;max-width:100%;background:'+c+'"></i></span></div></td><td>'+fmtINR2(r.arpdau)+'</td><td>'+(r.a.iap?fmtUSD(r.iap):'<span class="muted">no IAP</span>')+'</td><td><span class="rp pill '+rk(r.d1,.33,.27)+'">'+pct(r.d1,0)+'</span></td><td><span class="rp pill '+rk(r.d7,.15,.10)+'">'+pct(r.d7,0)+'</span></td><td><b>'+fmtINR2(r.ltv30)+'</b></td></tr>'}).join("")+
+    '</tbody></table></div>');
+  return [html,()=>{
+    lineChart(byId("c1"),{x:xDates(),series:ser(apps,"active"),fmt:fmtK});
+    stackedBars(byId("c2"),{x:xDates(),series:ser(apps,"adRev"),fmt:fmtINR});
+  }];
+},
+acquisition(){
+  const apps=appsInScope();
+  const t=totals(0),p=totals(state.range);
+  const liveCamps=LIVE?LIVE.campaigns.filter(c=>state.app==="All"||c.app===state.app).sort((x,y)=>y.installs-x.installs):[];
+  const camps=CAMPAIGNS.filter(c=>state.app==="All"||c.app===state.app).map(c=>{
+    const a=APPS.find(x=>x.name===c.app);const installs=Math.round(sum(slice(c.app),"newPaid")/CAMPAIGNS.filter(x=>x.app===c.app).length);
+    const cost=installs*c.cpi;const l30=ltv(c.app,30)*(c.app==="BrainBuzz"?.95:.8);const roas=l30/c.cpi;
+    const daily=ltv(c.app,30)/30;const payback=c.cpi/(daily*.8);
+    return {...c,installs,cost,d7:retention(c.app,"Paid")[1],l30,roas,payback};
+  });
+  const html='<div class="grid g6">'+
+    tile("New users",t.newU,t.newU,p.newU,fmtInt,true,null,{ic:"userplus",spark:scopeDaily("newU")})+
+    tile("Paid installs",t.newPaid,t.newPaid,p.newPaid,fmtInt,true,null,{ic:"target",spark:scopeDaily("newPaid")})+
+    tile("Organic installs",t.newU-t.newPaid,t.newU-t.newPaid,p.newU-p.newPaid,fmtInt,true,null,{ic:"leaf",spark:scopeDaily("newOrg")})+
+    tile("Paid share",t.newPaid/t.newU,t.newPaid/t.newU,null,v=>pct(v),true,"Of all new users",{ic:"percent",spark:scopeDaily("newPaid","newU")})+
+  '</div><div class="gap"></div>'+
+  card("a1","New users per day","Organic vs paid (first-touch source)")+'<div class="gap"></div>'+
+  (adsOn()?card("a2","Google Ads campaigns","Spend, installs and cost per install from Google Ads, last "+state.range+" days and all time.",
+    (()=>{const w=state.range,cs=LIVE.campaigns.filter(c=>c.spend_all!==undefined&&(state.app==="All"||c.app===state.app)).sort((x,y)=>y.spend_all-x.spend_all);
+      return cs.length?'<div class="scroll"><table><thead><tr><th>Campaign</th><th>App</th><th>Spend ('+w+'d)</th><th>Installs ('+w+'d)</th><th>Cost per install</th><th>Invested till now</th><th>Installs all time</th></tr></thead><tbody>'+
+      cs.map(c=>'<tr><td><b>'+esc(c.camp)+'</b></td><td>'+appCell(APPS.find(a=>a.name===c.app)||{name:c.app,color:"--s1"})+'</td><td>'+fmtINR(c["s"+w])+'</td><td>'+fmtInt(c["inst"+w])+'</td><td>'+(c["inst"+w]?fmtINR2(c["s"+w]/c["inst"+w]):'—')+'</td><td><b>'+fmtINR(c.spend_all)+'</b></td><td>'+fmtInt(c.installs_all)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">No campaigns for this app.</div>'})()):
+  LIVE?card("a2","Paid campaigns","First-touch campaign of paid installs (last 120 days). Spend, CPI and ROAS appear once Google Ads cost data is copied into BigQuery (Google Ads data transfer).",
+    liveCamps.length?'<div class="scroll"><table><thead><tr><th>Campaign</th><th>App</th><th>Installs</th><th>Ad revenue / install (D30)</th><th>Spend · CPI · ROAS</th></tr></thead><tbody>'+
+    liveCamps.map(c=>'<tr><td><b>'+esc(c.camp)+'</b></td><td>'+appCell(APPS.find(a=>a.name===c.app)||{name:c.app,color:"--s1"})+'</td><td>'+fmtInt(c.installs)+(c.installs<100?' <span class="tag">small sample</span>':'')+'</td><td>'+(c.n30?fmtINR2(c.a30/c.n30):'<span class="muted">needs 30 days</span>')+'</td><td><span class="muted">connect Google Ads cost</span></td></tr>').join("")+'</tbody></table></div>':'<div class="empty">No paid installs with a campaign yet.</div>'):
+  card("a2","Campaigns: scale or stop?","CPI comes from Google Ads; ROAS = 30-day revenue per install ÷ CPI. Above 100% the campaign pays for itself within 30 days.",
+    camps.length?'<div class="scroll"><table><thead><tr><th>Campaign</th><th>App</th><th>Installs</th><th>Spend</th><th>CPI</th><th>D7 retention</th><th>LTV D30</th><th>ROAS D30</th><th>Payback</th><th>Decision</th></tr></thead><tbody>'+
+    camps.map(c=>{const k=c.roas>=1?"good":c.roas>=.7?"warning":"critical";const lab=c.roas>=1?"Scale":c.roas>=.7?"Optimise":"Stop";
+      return '<tr><td><b>'+esc(c.camp)+'</b><div class="muted" style="font-size:12px">'+esc(c.src)+'</div></td><td>'+appCell(APPS.find(a=>a.name===c.app))+'</td><td>'+fmtInt(c.installs)+'</td><td>'+fmtINR(c.cost)+'</td><td>'+fmtINR2(c.cpi)+'</td><td>'+pct(c.d7)+'</td><td>'+fmtINR2(c.l30)+'</td><td>'+pct(c.roas,0)+'</td><td>'+(c.payback>120?"> 120 days":Math.round(c.payback)+" days")+'</td><td>'+status(k,lab)+'</td></tr>'}).join("")+
+    '</tbody></table></div>':'<div class="empty">No paid campaigns for this app.</div>'));
+  return [html,()=>{
+    const x=xDates();
+    stackedBars(byId("a1"),{x,series:[
+      {name:"Organic",c:css("--s1"),v:x.map((_,i)=>apps.reduce((s,a)=>s+((slice(a.name)[i]||{}).newOrg||0),0))},
+      {name:"Paid",c:css("--s2"),v:x.map((_,i)=>apps.reduce((s,a)=>s+((slice(a.name)[i]||{}).newPaid||0),0))}],fmt:fmtInt});
+  }];
+},
+retention(){
+  const apps=appsInScope();
+  const focus=state.app==="All"?(APPS.find(x=>x.name==="BrainBuzz")||APPS[0]).name:state.app;const a=APPS.find(x=>x.name===focus);
+  const cols=["D1","D3","D7","D14","D30"],cd=[1,3,7,14,30];
+  const lc=LIVE?(LIVE.cohorts[focus]||[]):null;
+  const cohorts=LIVE?lc.map(c=>new Date(c.week+"T00:00:00")):[...Array(8)].map((_,i)=>{const d=new Date(END);d.setDate(d.getDate()-7*(7-i)-6);return d});
+  const vals=LIVE?lc.map(c=>cd.map(k=>c["d"+k].n?c["d"+k].rate:null)):cohorts.map((d,i)=>{const age=Math.round((END-d)/864e5);const drift=1+(i-4)*.015;
+    return cd.map(k=>{if(k>=age)return null;const base=k===1?a.d[0]:k===3?(a.d[0]+a.d[1])/2*1.05:k===7?a.d[1]:k===14?(a.d[1]+a.d[2])/2*1.1:a.d[2];return base*drift*noise(.07)})});
+  const html=card("r1","D1 / D7 / D30 retention by app","Share of new users who came back on that day")+'<div class="gap"></div>'+
+    '<div class="grid g2">'+card("r2","Cohort grid: "+focus,(state.app==="All"?"Pick an app above to change. ":"")+"Each row is one install week. Grey dots are days not reached yet.")+card("r3","D7 retention: organic vs paid","Paid users usually retain worse; a big gap means the ads target the wrong people")+'</div>';
+  return [html,()=>{
+    groupedBars(byId("r1"),{groups:apps.map(a=>a.name),series:[
+      {name:"D1",c:css("--s1"),v:apps.map(a=>a.d[0])},{name:"D7",c:css("--s2"),v:apps.map(a=>a.d[1])},{name:"D30",c:css("--s3"),v:apps.map(a=>a.d[2])}],fmt:v=>pct(v,0)});
+    if(!vals.length)byId("r2").innerHTML='<div class="empty">No install cohorts yet.</div>';
+    else heatmap(byId("r2"),{rows:cohorts.map((d,i)=>dlabel(d)+(LIVE?" ("+fmtInt(lc[i].n)+")":"")),cols,vals,fmt:v=>pct(v,0),max:Math.max(0.01,...vals.flat().filter(v=>v!=null))});
+    groupedBars(byId("r3"),{groups:apps.map(a=>a.name),series:[
+      {name:"Organic",c:css("--s1"),v:apps.map(a=>retention(a.name,"Organic")[1])},{name:"Paid",c:css("--s2"),v:apps.map(a=>LIVE?retention(a.name,"Paid")[1]:a.paid<.07?null:retention(a.name,"Paid")[1])}],fmt:v=>pct(v,0)});
+  }];
+},
+engagement(){
+  const apps=appsInScope();
+  const focus=state.app==="All"?(APPS.find(x=>x.name==="BrainBuzz")||APPS[0]).name:state.app;const a=APPS.find(x=>x.name===focus);
+  if(LIVE){
+    const w=state.range,fe=(LIVE.features[focus]||[]).filter(f=>!f.auto&&f["c"+w]>0);
+    const items=fe.map(f=>({k:f.event,v:f["c"+w],u:f["u"+w]/Math.min(w,DAYS)})).sort((x,y)=>y.v-x.v);
+    const core=(a.core||[]).map(e=>{const f=(LIVE.features[focus]||[]).find(x=>x.event===e);return {k:e,v:f?f["c"+w]:0,u:f?f["u"+w]/Math.min(w,DAYS):0}});
+    const html=card("e1","Activation rate","New users (last 30 days) who did the app's core action (apps.json core_events) on their first or second day")+'<div class="gap"></div>'+
+      (items.length?'<div class="grid g2">'+card("e2","Most-used features: "+focus,"Times done in the last "+w+" days"+(state.app==="All"?" · pick an app above to change":""))+card("e3","Least-used features: "+focus,"Candidates to improve, move, or remove")+'</div><div class="gap"></div>'+
+        card("e4","Core action events: "+focus,"How often the app's core actions happen"):
+       card("e2","Feature usage: "+focus,"",'<div class="empty">'+status("warning","No custom events yet")+'<br><br>'+esc(focus)+' has sent no custom events in this period. Add the events from the Add-app checklist and release the update.</div>'));
+    return [html,()=>{
+      groupedBars(byId("e1"),{groups:apps.map(a=>a.name),series:[{name:"Activation",c:css("--s1"),v:apps.map(a=>a.act)}],fmt:v=>pct(v,0)});
+      if(items.length){
+        const ex=it=>[{k:"Average users per day",v:fmtInt(it.u)}];
+        hBars(byId("e2"),{items:items.slice(0,8),fmt:fmtInt,color:css("--s1"),extra:ex});
+        if(items.length>8)hBars(byId("e3"),{items:items.slice(-5).reverse(),fmt:fmtInt,color:css("--s2"),extra:ex});
+        else byId("e3").innerHTML='<div class="empty">Only '+items.length+' custom events so far; all are shown on the left.</div>';
+        if(core.length)hBars(byId("e4"),{items:core,fmt:fmtInt,color:css("--s1"),extra:ex});else byId("e4").innerHTML='<div class="empty">No core events set for this app in apps.json.</div>';
+      }
+    }];
+  }
+  const newU=sum(slice(focus),"newU"),act=sum(slice(focus),"active")/state.range*Math.min(state.range,30)/3;
+  const html=card("e1","Activation rate","New users who reached the app's core action within 2 days (BrainBuzz: game completed · Docora: tool used · Curvify: export finished · Radha Rani: video or mantra)")+'<div class="gap"></div>'+
+   (a.feats?'<div class="grid g2">'+card("e2","Most-used features: "+focus,"Users who did it in this period"+(state.app==="All"?" · pick an app above to change":""))+card("e3","Least-used features: "+focus,"Candidates to improve, move, or remove")+'</div><div class="gap"></div>'+
+   card("e4","New-user journey: "+focus,"Where new users drop off, step by step"):
+   card("e2","Feature usage: "+focus,"",'<div class="empty">'+status("critical","Not measurable")+'<br><br>'+esc(focus)+' sends no custom events, so feature usage and drop-off cannot be shown.<br>Add the events from the Add-app checklist to fill this page.</div>'));
+  return [html,()=>{
+    groupedBars(byId("e1"),{groups:apps.map(a=>a.name),series:[{name:"Activation",c:css("--s1"),v:apps.map(a=>a.act)}],fmt:v=>pct(v,0)});
+    if(a.feats){
+      const items=a.feats.map(([k,v])=>({k,v:Math.round(act*v)})).sort((x,y)=>y.v-x.v);
+      hBars(byId("e2"),{items:items.slice(0,6),fmt:fmtInt,color:css("--s1")});
+      hBars(byId("e3"),{items:items.slice(-4).reverse(),fmt:fmtInt,color:css("--s2")});
+      const f=a.funnel.map(([k,v],i,arr)=>({k:(i+1)+". "+k,v:Math.round(newU*v),prev:i?arr[i-1][1]:null,share:v}));
+      hBars(byId("e4"),{items:f,fmt:v=>fmtInt(v)+"  ("+pct(v/newU,0)+")",color:css("--s1"),extra:it=>it.prev?[{k:"Kept from previous step",v:pct(it.share/it.prev,0)},{k:"Dropped here",v:pct(1-it.share/it.prev,0)}]:[]});
+    }
+  }];
+},
+monetization(){
+  const apps=appsInScope();
+  const fmts={},pl=[];
+  if(LIVE){const w=state.range;for(const a of apps)for(const x of (LIVE.ads[a.name]||[])){fmts[x.format]=(fmts[x.format]||0)+x["r"+w];if(x["i"+w])pl.push({app:a.name,fmt:x.format,pl:x.placement,rev:x["r"+w],imps:x["i"+w],ecpm:x["r"+w]/x["i"+w]*1000})}}
+  else for(const a of apps){const rev=sum(slice(a.name),"adRev");for(const [f,s] of FORMATS[a.name])fmts[f]=(fmts[f]||0)+rev*s}
+  if(!LIVE)for(const a of apps){const rev=sum(slice(a.name),"adRev"),imps=sum(slice(a.name),"imps");FORMATS[a.name].forEach(([f,s],i)=>{const share=[.9,.6,1.4,1.6,.8][i];const im=imps*s*share/2.1;pl.push({app:a.name,fmt:f,pl:PLACEMENTS[a.name][i][1],rev:rev*s,imps:im,ecpm:rev*s/im*1000})})}
+  pl.sort((x,y)=>y.rev-x.rev);
+  const t=totals(0),pv=totals(state.range);
+  const iapApps=apps.filter(a=>a.iap);
+  const html='<div class="grid g6">'+
+    tile("Ad revenue",t.adRev,t.adRev,pv.adRev,fmtINR,true,null,{ic:"rupee",spark:scopeDaily("adRev")})+
+    tile("Paid ad impressions",t.imps,t.imps,pv.imps,fmtK,true,null,{ic:"eye",spark:scopeDaily("imps")})+
+    tile("eCPM",t.imps?t.adRev/t.imps*1000:null,t.imps?t.adRev/t.imps*1000:null,pv.imps?pv.adRev/pv.imps*1000:null,fmtINR2,true,null,{ic:"chart",spark:scopeDaily("adRev","imps")})+
+    tile("IAP revenue",t.iap,t.iap,pv.iap,fmtUSD,true,null,{ic:"cart",spark:scopeDaily("iap")})+
+    tile("IAP conversion",iapApps.length?t.purchasers/Math.max(1,iapApps.reduce((s,a)=>s+sum(slice(a.name),"active"),0)):0,0,null,v=>iapApps.length?pct(v,2):"no IAP",true,"Daily buyers ÷ daily users, IAP apps",{ic:"percent"})+
+  '</div><div class="gap"></div>'+
+  '<div class="grid g2">'+card("m1","ARPDAU per app","Ad revenue per daily active user, "+CUR)+card("m2","Ad revenue by format",CUR+", this period")+'</div><div class="gap"></div>'+
+  card("m3","Lifetime value per install","Ad revenue per installed user after 7 and 30 days, "+CUR+(LIVE?" (cohorts of the last 120 days old enough to measure)":""))+'<div class="gap"></div>'+
+  card("m4","Top placements","Which ad slots actually earn",'<div class="scroll"><table><thead><tr><th>Placement</th><th>App</th><th>Format</th><th>Impressions</th><th>Revenue</th><th>eCPM</th></tr></thead><tbody>'+
+    (pl.length?'':'<tr><td colspan="6" class="empty">No ad revenue events yet.</td></tr>')+pl.slice(0,8).map(p=>'<tr><td><code>'+esc(p.pl)+'</code></td><td>'+appCell(APPS.find(a=>a.name===p.app))+'</td><td>'+esc(p.fmt)+'</td><td>'+fmtK(p.imps)+'</td><td>'+fmtINR(p.rev)+'</td><td>'+fmtINR2(p.ecpm)+'</td></tr>').join("")+'</tbody></table></div>');
+  return [html,()=>{
+    lineChart(byId("m1"),{x:xDates(),series:ser(apps,"adRev","active").map(s=>({...s,v:s.v.map(v=>ok(v)?v:0)})),fmt:v=>CUR+v.toFixed(2)});
+    if(!Object.keys(fmts).length)byId("m2").innerHTML='<div class="empty">No ad revenue events yet.</div>';else hBars(byId("m2"),{items:Object.entries(fmts).map(([k,v])=>({k,v})).sort((a,b)=>b.v-a.v),fmt:fmtINR,color:css("--s1")});
+    groupedBars(byId("m3"),{groups:apps.map(a=>a.name),series:[{name:"LTV D7",c:css("--s1"),v:apps.map(a=>ltv(a.name,7))},{name:"LTV D30",c:css("--s2"),v:apps.map(a=>ltv(a.name,30))}],fmt:v=>CUR+v.toFixed(1)});
+  }];
+},
+health(){
+  if(LIVE){
+    const last=new Date(LIVE.last_date+"T00:00:00");
+    const rows=appsInScope().flatMap(a=>{const fe=LIVE.features[a.name]||[];const evs=["ad_revenue",...(a.core||[]),...(a.iap?["in_app_purchase"]:[])];
+      return evs.map(e=>{const f=fe.find(x=>x.event===e);if(!f)return [a.name,e,"Never","critical",e==="ad_revenue"?"Not received: release the update with ad tracking":"Not received"];
+        const ago=Math.round((last-new Date(f.last_seen+"T00:00:00"))/864e5);
+        return [a.name,e,ago<=0?"Last loaded day":ago+" days earlier",ago<=1?"good":ago<=3?"warning":"critical",ago<=1?"Arriving":ago<=3?"Late: check the last release":"Stopped"]})});
+    const html=card("h1","Are the events still arriving?","Key events per app, up to "+LIVE.last_date+". A key event that stops is usually a release that broke tracking.",
+      '<div class="scroll"><table><thead><tr><th>App</th><th class="l">Event</th><th class="l">Last seen</th><th>Status</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+appCell(APPS.find(a=>a.name===r[0]))+'</td><td class="l"><code>'+esc(r[1])+'</code></td><td class="l">'+esc(r[2])+'</td><td>'+status(r[3],r[4])+'</td></tr>').join("")+'</tbody></table></div>')+
+      '<div class="gap"></div>'+card("h2","Data freshness","",'<p style="margin:0">'+SRC()+' data up to <b>'+esc(LIVE.last_date)+'</b>, portal refreshed '+esc(new Date(LIVE.generated_at).toLocaleString("en-IN"))+'. History available: '+DAYS+' days.</p>');
+    return [html,()=>{}];
+  }
+  const rows=[
+    ["BrainBuzz","ad_revenue","Yesterday","good","Arriving"],["BrainBuzz","game_complete","Yesterday","good","Arriving"],["BrainBuzz","in_app_purchase","Yesterday","good","Arriving"],
+    ["Curvify","ad_revenue","Yesterday","good","Arriving"],["Curvify","photo_export_completed","Yesterday","good","Arriving"],
+    ["Docora","ad_revenue","Yesterday","good","Arriving"],["Docora","tool_complete","4 days ago","warning","Late: check the last release"],
+    ["Radha Rani","ad_revenue","Yesterday","good","Arriving"],["Radha Rani","mala_complete","Yesterday","good","Arriving"],
+    ["Apna QR","ad_revenue","Yesterday","good","Arriving"],["Apna QR","(any custom event)","Never","critical","Not instrumented"],["Apna QR","in_app_purchase","Yesterday","good","Arriving (automatic)"],
+    ...APPS.filter(a=>a.custom).flatMap(a=>a.dataset?[[a.name,"ad_revenue","Yesterday","good","Arriving"]]:[[a.name,"(BigQuery export)","Not linked","warning","Add its dataset on the Apps page"]]),
+  ].filter(r=>state.app==="All"||r[0]===state.app);
+  const recon=appsInScope().map(a=>{const ours=sum(slice(a.name),"adRev");const diff=(a.name==="Docora"?.068:a.name==="Apna QR"?.13:.03)*(R()>.5?1:-1);return {a:a.name,ours,admob:ours*(1+diff),diff}});
+  const html=card("h1","Are the events still arriving?","A key event that stops is usually a release that broke tracking",
+    '<div class="scroll"><table><thead><tr><th>App</th><th class="l">Event</th><th class="l">Last seen</th><th>Status</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+appCell(APPS.find(a=>a.name===r[0]))+'</td><td class="l"><code>'+esc(r[1])+'</code></td><td class="l">'+esc(r[2])+'</td><td>'+status(r[3],r[4])+'</td></tr>').join("")+'</tbody></table></div>')+
+    '<div class="gap"></div>'+card("h2","Ad revenue: app events vs AdMob report","Should agree within about 10%. A bigger gap means some ad format is not reporting.",
+    '<div class="scroll"><table><thead><tr><th>App</th><th>From ad_revenue events</th><th>AdMob reported</th><th>Difference</th><th>Status</th></tr></thead><tbody>'+recon.map(r=>{const k=Math.abs(r.diff)<=.05?"good":Math.abs(r.diff)<=.1?"warning":"critical";return '<tr><td>'+appCell(APPS.find(a=>a.name===r.a))+'</td><td>'+fmtINR(r.ours)+'</td><td>'+fmtINR(r.admob)+'</td><td>'+(r.diff>0?"+":"")+pct(r.diff)+'</td><td>'+status(k,k==="good"?"OK":k==="warning"?"Check":"Investigate")+'</td></tr>'}).join("")+'</tbody></table></div>');
+  return [html,()=>{}];
+},
+};
+// ---------------------------------------------------------------- profit per app (home page cards)
+const USD_INR=84, PLAY_FEE=0.15;   // IAP is reported in USD before Google's fee
+function campStats(name){if(LIVE)return [];return CAMPAIGNS.filter(c=>c.app===name).map(c=>{const n=CAMPAIGNS.filter(x=>x.app===c.app).length;const installs=Math.round(sum(slice(c.app),"newPaid")/n);const l30=ltv(c.app,30)*(c.app==="BrainBuzz"?.95:.8);return {...c,installs,cost:installs*c.cpi,roas:l30/c.cpi}})}
+function profitRows(){
+  return appsInScope().map(a=>{const r=slice(a.name);const ad=sum(r,"adRev"),iap=sum(r,"iap")*IAP_RATE*(1-PLAY_FEE),rev=ad+iap;
+    const cs=campStats(a.name),spend=LIVE?sum(r,"spend"):cs.reduce((x,c)=>x+c.cost,0),best=LIVE?(spend?{camp:"Google Ads",roas:rev/spend}:null):cs.slice().sort((x,y)=>y.roas-x.roas)[0];const profit=rev-spend;
+    let v;if(rev===0&&spend===0)v=["warning","No revenue data yet","Release the update that sends ad_revenue"];
+    else if(profit<=0)v=["critical","Losing money","Ad spend is higher than revenue"];
+    else if(best&&best.roas>=1)v=["good","Invest more","Scale "+best.camp+" (ROAS "+pct(best.roas,0)+")"];
+    else if(spend>0)v=["warning","Profitable, ads don't pay back","Cut or fix campaigns; profit comes from organic users"];
+    else v=["good","Profitable",LIVE&&!adsOn()?(LIVE.ads_overview?"Ad spend is all-time only: see the Ad investment page":"Google Ads spend not connected: profit assumes no ad spend"):"No ad spend in this period"];
+    return {a,ad,iap,rev,spend,profit,margin:rev?profit/rev:0,perUser:sum(r,"active")?profit/(sum(r,"active")/Math.max(1,r.length)):null,v}}).sort((x,y)=>y.profit-x.profit);
+}
+function adsUpload(){return '<div class="upl" id="adsUpl"><label class="btn primary sm" for="adsFile">⬆ Upload Google Ads file (.zip or .csv)</label><input type="file" id="adsFile" accept=".zip,.csv,.tsv,.txt"><span class="muted" style="font-size:12.5px">or drag the file here</span><span class="msg" id="adsMsg"></span><div class="files" id="adsFiles"></div></div>'}
+async function loadAdsFiles(){const el=byId("adsFiles");if(!el)return;
+  try{const r=await fetch("/api/ads-files",{cache:"no-store"});if(r.status===401)return location.replace("/login");if(!r.ok)throw 0;const d=await r.json();
+    el.innerHTML=d.files.length?'<span class="muted">Imported files (newest wins for the same day and campaign):</span>'+d.files.map(f=>'<div><code>'+esc(f.name)+'</code><span class="muted">'+esc(f.saved.replace("T"," "))+'</span><button class="btn sm danger" type="button" data-act="adsdel" data-name="'+esc(f.name)+'">Remove</button></div>').join(""):"";
+  }catch(e){el.innerHTML='<span class="muted">Uploading needs the portal server: start it with <code>python3 serve.py</code>.</span>'}}
+async function uploadAds(file){const m=byId("adsMsg");if(!file)return;
+  if(!/\.(zip|csv|tsv|txt)$/i.test(file.name)){m.className="msg err";m.textContent="Choose the .zip (or .csv) file downloaded from Google Ads.";return}
+  m.className="msg";m.textContent="Uploading "+file.name+" …";
+  try{const r=await fetch("/api/ads-upload",{method:"POST",headers:{"X-Filename":encodeURIComponent(file.name)},body:file});
+    if(r.status===401)return location.replace("/login");
+    if(r.status===404||r.status===501||r.status===405)throw new Error("Uploading needs the portal server: start it with python3 serve.py");
+    const d=await r.json();await afterAdsChange(d,"Imported "+file.name+".")}
+  catch(e){m.className="msg err";m.textContent=e.message||"Upload failed."}}
+async function afterAdsChange(d,okText){const out=d.output||"";
+  await reloadLive();const m=byId("adsMsg");if(!m)return;
+  const lines=out.split("\n").filter(l=>/!|Google Ads:/.test(l)).map(l=>l.replace(/^\s*!\s*/,"").replace(/^Google Ads CSV:\s*/,""));
+  m.className="msg "+(d.ok&&!/!\s/.test(out)?"okm":"err");m.textContent=(d.ok?okText+" ":"")+lines.join(" · ")}
+async function reloadLive(){const d=await fetch("data.json",{cache:"no-store"}).then(r=>{if(r.status===401){location.replace("/login");return null}return r.ok?r.json():null}).catch(()=>null);
+  if(d&&Array.isArray(d.dates)&&d.dates.length){applyLive(d);loadCustomApps()}render()}
+function adsOn(){return !!(LIVE&&LIVE.ads_spend&&LIVE.ads_spend.connected)}
+let ADS_DRAW=null;
+function adsOverviewSection(){
+  const O=LIVE.ads_overview,L=(LIVE.admob_lifetime||{}).apps||[],sel=state.app;
+  const src=O.currency==="INR"?"₹":(O.currency==="USD"?"$":(O.currency||"")+" ");
+  const fmtSrc=v=>src+(+v).toLocaleString("en-IN",{minimumFractionDigits:0,maximumFractionDigits:0});
+  const pkgOf=n=>(APPS.find(a=>a.name===n)||{}).pkg;
+  const groups={};for(const c of O.campaigns){const k=c.app||c.name;const g=groups[k]=groups[k]||{key:k,app:c.app,pkg:c.package,inPortal:c.in_portal,camps:[],cost:0,src:0,clicks:0};g.camps.push(c);g.cost+=c.cost_conv||0;g.src+=c.cost||0;g.clicks+=c.clicks||0}
+  let rows=Object.values(groups).map(g=>{const l=L.find(x=>x.package===g.pkg);const earned=l?l.rev:null;return {...g,earned,net:earned==null?null:earned-g.cost,roas:earned==null||!g.cost?null:earned/g.cost,active:g.camps.some(c=>/enabled|active/i.test(c.status))}}).sort((x,y)=>y.cost-x.cost);
+  if(sel!=="All")rows=rows.filter(r=>r.app===sel);
+  const inv=rows.reduce((s,r)=>s+r.cost,0),invSrc=rows.reduce((s,r)=>s+r.src,0);
+  const earned=sel==="All"?L.reduce((s,x)=>s+x.rev,0):((L.find(x=>x.package===pkgOf(sel))||{}).rev||0);
+  const pts=(O.series&&O.series.points)||[],firstIx=pts.findIndex(p=>p.installs||p.cost),P=firstIx<0?[]:pts.slice(firstIx);
+  const inst=sel==="All"?P.reduce((s,p)=>s+p.installs,0):null;
+  const net=earned-inv,signed=v=>(v<0?"−":"+")+fmtINR(Math.abs(v));
+  const ACQ=LIVE.acquisition||{};
+  const nameOf=pkg=>{const a=APPS.find(x=>x.pkg===pkg);if(a)return a.name;const l=L.find(x=>x.package===pkg);if(l&&l.label)return l.label.split(":")[0].trim();const g=Object.values(groups).find(x=>x.pkg===pkg);return g?g.app:pkg};
+  let urows=Object.entries(ACQ).map(([pkg,v])=>{const g=Object.values(groups).find(x=>x.pkg===pkg);const a=APPS.find(x=>x.pkg===pkg);const ret=a?(LIVE.retention[a.name]||{}):{};
+      const none=!(v.paid.users||v.organic.users);
+      return {pkg,name:nameOf(pkg),a,paid:none?null:v.paid.users||0,org:none?null:v.organic.users||0,act30:v.paid.active30||0,act7:v.paid.active7||0,orgAct30:v.organic.active30||0,rev:v.paid.ad_rev||0,cost:g?g.cost:0,d7p:ret.Paid?ret.Paid.d7.rate:null,d7o:ret.Organic?ret.Organic.d7.rate:null}})
+    .filter(r=>r.paid>0||r.cost>0);
+  for(const g of Object.values(groups))if(g.pkg&&!ACQ[g.pkg]&&g.cost>0)urows.push({pkg:g.pkg,name:g.app||g.key,a:APPS.find(x=>x.pkg===g.pkg),paid:null,org:null,act30:0,act7:0,rev:0,cost:g.cost,d7p:null,d7o:null});
+  if(sel!=="All")urows=urows.filter(r=>r.a&&r.a.name===sel);
+  urows.sort((x,y)=>(y.paid||0)-(x.paid||0));
+  const uTot=urows.reduce((s,r)=>s+(r.paid||0),0),uAct=urows.reduce((s,r)=>s+r.act30,0),uRev=urows.reduce((s,r)=>s+r.rev,0);
+  const short=l=>l.replace(/^(\d)(st|nd|rd|th) quarter \d\d(\d\d)$/i,"Q$1 '$3");
+  ADS_DRAW=()=>{
+    if(byId("gq1")&&P.length){groupedBars(byId("gq1"),{groups:P.map(p=>short(p.label)),series:[{name:"Spend",c:css("--s2"),v:P.map(p=>p.cost_conv)}],fmt:fmtINR});
+      groupedBars(byId("gq2"),{groups:P.map(p=>short(p.label)),series:[{name:"Installs",c:css("--s1"),v:P.map(p=>p.installs)}],fmt:fmtInt})}
+    if(byId("gu1")&&urows.some(r=>r.paid))groupedBars(byId("gu1"),{groups:urows.filter(r=>r.paid!=null).map(r=>r.name.length>14?r.name.slice(0,13)+"…":r.name),series:[{name:"From ads",c:css("--s2"),v:urows.filter(r=>r.paid!=null).map(r=>r.paid)},{name:"Organic / direct",c:css("--s1"),v:urows.filter(r=>r.paid!=null).map(r=>r.org)}],fmt:fmtInt});
+    if(byId("gn1"))hBars(byId("gn1"),{items:O.networks.filter(x=>x.cost>0).sort((a,b)=>b.cost-a.cost).map(x=>({k:x.name,v:x.cost_conv,clicks:x.clicks})),fmt:fmtINR,color:css("--s2"),extra:it=>[{k:"Clicks",v:fmtInt(it.clicks)},{k:"Cost per click",v:it.clicks?fmtINR2(it.v/it.clicks):"—"}]});
+    if(byId("gn2"))hBars(byId("gn2"),{items:O.devices.filter(x=>x.cost>0.5).sort((a,b)=>b.cost-a.cost).map(x=>({k:x.name,v:x.cost_conv,clicks:x.clicks})),fmt:fmtINR,color:css("--s3"),extra:it=>[{k:"Clicks",v:fmtInt(it.clicks)}]});
+  };
+  const li=(e,h)=>'<li><span class="e">'+e+'</span><span>'+h+'</span></li>';
+  const ins=[];
+  if(inv)ins.push(li(net<0?"📉":"📈","You have invested <b>"+fmtINR(inv)+"</b> ("+fmtSrc(invSrc)+") and the apps earned <b>"+fmtINR(earned)+"</b> from ads: every $1 spent has come back as <b>"+fmtINR2(earned/inv)+"</b>."));
+  const withE=rows.filter(r=>r.earned!=null&&r.cost>0);
+  const worstR=withE.slice().sort((a,b)=>a.net-b.net)[0],bestR=withE.slice().sort((a,b)=>b.roas-a.roas)[0];
+  if(worstR&&worstR.net<0)ins.push(li("⚠️","Biggest loss: <b>"+esc(worstR.app||worstR.key)+"</b>, "+fmtINR(worstR.cost)+" spent, "+fmtINR(worstR.earned)+" earned."+(worstR.active?" Its campaign is <b>still running</b>: improve retention and ad revenue per user before spending more.":" Its campaign is paused.")));
+  if(bestR&&bestR!==worstR)ins.push(li("🏆","Best return: <b>"+esc(bestR.app||bestR.key)+"</b> earned back "+pct(bestR.roas,0)+" of its ad cost."+(bestR.inPortal?"":" It is not in the portal yet: add it on the Apps page to see its users and retention.")));
+  const run=rows.filter(r=>r.active&&r.roas!=null&&r.roas<1);
+  if(run.length)ins.push(li("⏸️","Running campaigns that have not paid back yet: <b>"+run.map(r=>esc(r.app||r.key)).join(", ")+"</b>."));
+  if(inst&&earned)ins.push(li("👤","An install from ads costs about <b>"+fmtINR2(inv/inst)+"</b>; across everything, the apps earned about <b>"+fmtINR2(earned/inst)+"</b> per install from ads. Ads pay back when the second number is bigger than the first."));
+  if(uTot)ins.push(li("👥","<b>"+fmtInt(uTot)+"</b> users came from ads (first visit from a Google Ads click, per Analytics); <b>"+fmtInt(uAct)+"</b> of them used an app in the last 30 days. Together they brought in <b>"+fmtINR(uRev)+"</b> of ad revenue."));
+  const netAll=O.networks.reduce((s,x)=>s+(x.cost_conv||0),0),disp=O.networks.find(x=>/display/i.test(x.name));
+  if(sel==="All"&&disp&&netAll)ins.push(li("🖥️","<b>"+pct(disp.cost_conv/netAll,0)+"</b> of the money went to the Display network. Display clicks are often accidental; if users from ads leave fast, try excluding Display or using Search-only."));
+  return '<div class="grid g6">'+
+    tile("Invested till now",inv,inv,null,fmtINR,false,fmtSrc(invSrc)+" in Google Ads"+(sel==="All"?", all campaigns":""),{ic:"target",hero:true})+
+    tile("Earned from ads (AdMob)",earned,earned,null,fmtINR,true,sel==="All"?"All apps, all time":"This app, all time",{ic:"rupee"})+
+    tile("Earned − invested",net,net,null,signed,true,net<0?"Ads have cost more than the apps earned":"Apps earned more than the ads cost",{ic:"chart"})+
+    tile("Return on ad spend",inv?earned/inv:null,null,null,v=>ok(v)?pct(v,0):"—",true,"Earned for every $1 spent",{ic:"percent"})+
+    tile("Installs from ads",inst,inst,null,v=>ok(v)?fmtInt(v):"—",true,inst?"About "+fmtINR2(inv/inst)+" per install":"Only for all apps together",{ic:"userplus"})+
+  '</div><div class="gap"></div>'+
+  (ins.length?'<div class="card hero"><h3>💡 What this means</h3><p class="sub">Written automatically from your Google Ads export and AdMob earnings.</p><ul class="summary">'+ins.join("")+'</ul></div><div class="gap"></div>':'')+
+  card("g1","Ad spend vs earnings per app","All time. Spend from your Google Ads export ("+esc(O.start||"")+" to "+esc(O.end||"")+"), earnings from AdMob. Earnings include users who did not come from ads.",
+    rows.length?'<div class="scroll"><table><thead><tr><th>App</th><th class="l">Campaign</th><th>Status</th><th>Invested</th><th>Earned (AdMob)</th><th>Earned − invested</th></tr></thead><tbody>'+
+    rows.map(r=>{const a=APPS.find(x=>x.name===r.app);return '<tr><td>'+(a?appCell(a):'<b>'+esc(r.app||"Not matched")+'</b> <span class="tag">not in portal</span>')+'</td><td class="l">'+r.camps.map(c=>esc(c.name)+(c.opt_score?' <span class="tag">score '+esc(c.opt_score)+'</span>':'')).join("<br>")+'</td><td>'+(r.active?status("good","Running"):'<span class="muted">Paused</span>')+'</td><td><b>'+fmtINR(r.cost)+'</b><div class="muted" style="font-size:11.5px">'+fmtSrc(r.src)+'</div></td><td>'+(r.earned==null?'—':fmtINR(r.earned))+'</td><td>'+(r.net==null?'—':'<b style="color:var(--'+(r.net<0?'critical':'good')+')">'+signed(r.net)+'</b>'+(r.roas!=null?'<div class="muted" style="font-size:11.5px">'+pct(r.roas,0)+' paid back</div>':''))+'</td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">No Google Ads campaigns for this app.</div>')+
+  '<div class="gap"></div>'+card("gu0","Users from ads per app","All time, from Google Analytics: users whose first visit came from a paid ad (Google Ads). Retention is for installs of the last 90 days.",
+    urows.length?'<div class="scroll"><table><thead><tr><th>App</th><th>Users from ads</th><th>Cost per user</th><th>Still active<div style="font-weight:500;text-transform:none;letter-spacing:0">last 30 days</div></th><th>Ad revenue<div style="font-weight:500;text-transform:none;letter-spacing:0">from these users</div></th><th>D7 retention<div style="font-weight:500;text-transform:none;letter-spacing:0">ads · organic</div></th></tr></thead><tbody>'+
+    urows.map(r=>'<tr><td>'+(r.a?appCell(r.a):'<b>'+esc(r.name)+'</b> <span class="tag">not in portal</span>')+'</td>'+(r.paid==null?'<td colspan="5" class="l"><span class="muted">No Analytics data for this app: its tracking isn\'t sending events, so users can\'t be counted.</span></td>':
+      '<td><b>'+fmtInt(r.paid)+'</b><div class="muted" style="font-size:11.5px">'+((r.paid+r.org)?pct(r.paid/(r.paid+r.org),0)+' of all users':'')+'</div></td><td>'+(r.cost&&r.paid?fmtINR2(r.cost/r.paid):'—')+'</td><td>'+fmtInt(r.act30)+(r.paid?' <span class="muted" style="font-size:11.5px">('+pct(r.act30/r.paid,0)+')</span>':'')+'<div class="muted" style="font-size:11.5px">'+fmtInt(r.act7)+' in the last 7 days</div></td><td>'+fmtINR(r.rev)+(r.cost?'<div class="muted" style="font-size:11.5px">'+pct(r.rev/r.cost,r.rev/r.cost<.1?1:0)+' of ad cost</div>':'')+'</td><td>'+(ok(r.d7p)||ok(r.d7o)?(ok(r.d7p)?pct(r.d7p):'—')+' · '+(ok(r.d7o)?pct(r.d7o):'—'):'<span class="muted">—</span>')+'</td>')+'</tr>').join("")+
+    '</tbody></table></div>'+(urows.some(r=>r.paid)?'<div class="gap"></div><div id="gu1"></div>':''):'<div class="empty">No users from ads recorded for this app.</div>')+
+  (sel==="All"&&P.length?'<div class="gap"></div><div class="grid g2">'+card("gq1","Spend per "+esc((O.series.granularity||"period").toLowerCase()),"Google Ads, all campaigns"+(O.series.cost_derived?" (cost per install × installs)":""))+card("gq2","Installs from ads per "+esc((O.series.granularity||"period").toLowerCase()),"Period labels as Google Ads exported them")+'</div>':'')+
+  (sel==="All"&&(O.networks.length||O.devices.length)?'<div class="gap"></div><div class="grid g2">'+card("gn1","Where the money went: network","All time. Hover for clicks and cost per click.")+card("gn2","Where the money went: device","All time")+'</div>':'')+
+  '<div class="gap"></div>'+card("g9","Update Google Ads data","Google Ads → Overview → date range All time → Download (all cards, .zip). Upload the zip as it is.",
+    '<p class="muted" style="font-size:12px;margin:0">Current file: <code>'+esc(O.file)+'</code>'+(O.currency==="INR"&&CUR==="$"?' · ₹ converted at ₹'+USD_INR+' = $1':'')+'</p>'+adsUpload())+'<div class="gap"></div>';
+}
+PAGES.investment=function(){
+  if(!LIVE)return ['<div class="card"><h3>Ad investment</h3><p class="sub">Shows your real Google Ads spend next to what the apps earned. It needs live data: run <code>python3 api/refresh_api.py</code>, then upload your Google Ads export here.</p></div>',()=>{}];
+  return [adsSection(),()=>{}];
+};
+function adsSection(){
+  if(!LIVE)return "";
+  if(LIVE.ads_overview&&!(LIVE.ads_spend&&LIVE.ads_spend.connected))return adsOverviewSection();
+  const A=LIVE.ads_spend||{};
+  if(!A.connected)return card("g0","Google Ads investment","Not connected yet. Shows how much you have spent on Google Ads, installs, cost per install and whether ads pay back.",
+    '<ol class="steps"><li>Open <b>ads.google.com → Overview</b> and set the date range to <b>All time</b>.</li><li>Click <b>Download</b> (all cards). You get a <b>.zip</b> file.</li><li>Upload the zip here as it is. The portal reads it and updates itself.</li></ol>'+adsUpload())+'<div class="gap"></div>';
+  const apps=appsInScope(),w=state.range,at=A.all_time||{};
+  const per=apps.map(a=>{const r=slice(a.name),q=slice(a.name,w);const rev=sum(r,"adRev")+sum(r,"iap")*IAP_RATE;
+    return {a,all:at[a.name]||0,sp:sum(r,"spend"),spP:sum(q,"spend"),inst:sum(r,"adsInstalls"),instP:sum(q,"adsInstalls"),rev,revP:sum(q,"adRev")+sum(q,"iap")*IAP_RATE}});
+  const T=k=>per.reduce((s,x)=>s+x[k],0),all=T("all"),sp=T("sp"),spP=T("spP"),inst=T("inst"),instP=T("instP"),rev=T("rev"),revP=T("revP");
+  const shown=per.filter(x=>x.all||x.sp).sort((x,y)=>y.all-x.all);
+  const cmp=DAYS>=2*w;
+  return '<div class="grid g6">'+
+    tile("Invested till now",all,all,null,fmtINR,false,"All time, since "+(A.first_date||"—"),{ic:"target",hero:true})+
+    tile("Spend",sp,sp,cmp?spP:undefined,fmtINR,false,null,{ic:"rupee",spark:scopeDaily("spend")})+
+    tile("Installs from ads",inst,inst,cmp?instP:undefined,fmtInt,true,null,{ic:"userplus",spark:scopeDaily("adsInstalls")})+
+    tile("Cost per install",inst?sp/inst:null,inst?sp/inst:null,cmp&&instP?spP/instP:undefined,fmtINR2,false,inst?null:"No installs reported",{ic:"chart"})+
+    tile("Return on ad spend",sp?rev/sp:null,sp?rev/sp:null,cmp&&spP?revP/spP:undefined,v=>ok(v)?pct(v,0):"—",true,sp?(rev>=sp?"Revenue covers the spend":"Ads cost more than all revenue"):"No spend in this period",{ic:"percent"})+
+  '</div><div class="gap"></div>'+
+  (shown.length?card("g1","Spend per app","All-time spend, and spend, installs and revenue in the last "+w+" days. Revenue is from all users of the app, not only those from ads.",
+    '<div class="scroll"><table><thead><tr><th>App</th><th>Invested till now</th><th>Spend ('+w+'d)</th><th>Installs from ads</th><th>Cost per install</th><th>Revenue ('+w+'d)</th><th>Revenue − spend</th></tr></thead><tbody>'+
+    shown.map(x=>{const net=x.rev-x.sp;return '<tr><td>'+appCell(x.a)+'</td><td><b>'+fmtINR(x.all)+'</b></td><td>'+fmtINR(x.sp)+'</td><td>'+fmtInt(x.inst)+'</td><td>'+(x.inst?fmtINR2(x.sp/x.inst):'—')+'</td><td>'+fmtINR(x.rev)+'</td><td>'+status(net>=0?"good":"critical",(net<0?"−":"")+fmtINR(Math.abs(net)))+'</td></tr>'}).join("")+
+    '</tbody></table></div>'+
+    ((A.unmatched||[]).length?'<p class="muted" style="font-size:12px;margin:10px 0 0">Not counted, campaign name doesn\'t match an app: '+A.unmatched.map(u=>'<code>'+esc(u.camp)+'</code> ('+fmtINR(u.spend)+')').join(", ")+'. Add a word from the name to <code>ads_campaign_match</code> in apps.json.</p>':'')+
+    '<p class="muted" style="font-size:12px;margin:8px 0 0">Google Ads data from your CSV export, up to '+esc(A.last_date||"—")+(A.source_currency&&A.source_currency.includes("INR")&&CUR==="$"?' · converted from ₹ at ₹'+USD_INR+' = $1':'')+'. Upload a newer export to update it.</p>'+adsUpload()):card("g1","Google Ads data","","<p class=\"muted\" style=\"margin:0\">No spend in the selected apps.</p>"+adsUpload()))+
+  '<div class="gap"></div>';
+}
+function profitSection(){
+  const rows=profitRows();if(!rows.length)return "";const top=rows[0],tot=rows.reduce((x,r)=>x+r.profit,0);
+  return '<div class="card"><div class="pbanner"><div class="trophy">🏆</div><div><b>'+(top.profit>0?esc(top.a.name)+' is your most profitable app':'No profit recorded yet')+'</b><div class="muted" style="font-size:12.5px">'+fmtINR(top.profit)+' profit in the last '+state.range+' days'+(rows.length>1?' · all apps together: '+(tot<0?'−':'')+fmtINR(Math.abs(tot)):'')+'</div></div></div>'+
+   '<div class="pcards">'+rows.map((r,i)=>'<div class="pc'+(i===0?' top':'')+'"><div class="hd">'+avatar(r.a)+'<b>'+esc(r.a.name)+'</b><span class="rank">#'+(i+1)+'</span></div>'+
+    '<div class="big'+(r.profit<0?' neg':'')+'">'+(r.profit<0?'−':'')+fmtINR(Math.abs(r.profit))+'</div><div class="cap">net profit · '+state.range+' days</div>'+
+    '<div class="mbar" title="Profit margin"><i style="width:'+Math.max(0,Math.min(100,r.margin*100)).toFixed(0)+'%"></i></div>'+
+    '<div class="ln"><span>Ad revenue</span>'+fmtINR(r.ad)+'</div>'+
+    '<div class="ln"><span>IAP (after Play fee)</span>'+(r.a.iap?fmtINR(r.iap):'<span>no IAP</span>')+'</div>'+
+    '<div class="ln"><span>Google Ads spend</span>'+(r.spend?'−'+fmtINR(r.spend):(LIVE&&LIVE.ads_overview&&!adsOn()&&LIVE.ads_overview.campaigns.some(c=>c.app===r.a.name)?'<span title="Your Google Ads export has all-time totals only">see Ad investment</span>':'<span>none</span>'))+'</div>'+
+    '<div class="ln"><span>Margin · profit per DAU</span>'+pct(r.margin,0)+' · '+fmtINR2(r.perUser)+'</div>'+
+    '<div class="ft" title="'+esc(r.v[2])+'">'+status(r.v[0],r.v[1])+'</div><div class="muted" style="font-size:11.5px;margin-top:-4px">'+esc(r.v[2])+'</div></div>').join("")+'</div>'+
+   '<p class="muted" style="font-size:11.5px;margin:12px 0 0">Profit = ad revenue + IAP revenue after Google Play\'s 15% fee ($1 = '+CUR+IAP_RATE+') − Google Ads spend. Server, tools and development costs are not included.</p></div><div class="gap"></div>';
+}
+PAGES.apps=function(){
+  const full=APPS.length>=MAX_APPS;
+  const html='<div class="card"><h3>Apps in the portal</h3><p class="sub">'+APPS.length+' of '+MAX_APPS+' apps. Only production apps published on Google Play can be added. Apps you add are saved in this browser; download apps.json to add them to the real BigQuery pipeline.</p>'+
+    '<div class="toolbar"><button class="btn primary" type="button" data-act="add"'+(full?' disabled title="The portal shows up to 8 apps"':'')+'>+ Add app</button><button class="btn" type="button" data-act="json">Download apps.json</button>'+(full?'<span class="muted">All 8 colour slots are used. Remove an app to add another.</span>':'')+'</div>'+
+    '<div class="scroll"><table class="compact"><thead><tr><th>App</th><th class="l">Google Play</th><th class="l">Firebase project</th><th class="l">BigQuery dataset</th><th class="l">Core action events</th><th class="l">IAP</th><th class="l">Source</th><th></th></tr></thead><tbody>'+
+    APPS.map(a=>'<tr><td>'+appCell(a)+'</td><td class="l"><a href="'+esc(playFor(a.pkg))+'" target="_blank" rel="noopener noreferrer"><code>'+esc(a.pkg)+'</code> ↗</a></td><td class="l">'+(a.project?'<code>'+esc(a.project)+'</code>':'<span class="muted">not set</span>')+'</td><td class="l">'+(a.dataset?'<code>'+esc(a.dataset)+'</code>':status("warning","Not set"))+'</td><td class="l"><div class="evs">'+(a.core&&a.core.length?a.core.map(e=>'<code>'+esc(e)+'</code>').join(""):'<span class="muted">none: activation not measured</span>')+'</div></td><td class="l">'+(a.iap?"Yes":"No")+'</td><td class="l">'+(a.custom?'<span class="tag new">Added</span>':'<span class="tag">Built in</span>')+'</td><td>'+(a.custom?'<button class="btn sm danger" type="button" data-act="remove" data-name="'+esc(a.name)+'">Remove</button>':'')+'</td></tr>').join("")+
+    '</tbody></table></div></div><div class="gap"></div>'+
+    card("ap2","How a new app goes live with real data","",'<ol class="steps">'+
+      '<li>Add the tracking from the checklist in <b>+ Add app</b> (BrainBuzz shows the format), release the app on Google Play.</li>'+
+      '<li>Add the app here with its Play Store link, then click <b>Download apps.json</b> and save it in the <code>AppAnalysiter</code> folder (replace the old one).</li>'+
+      '<li>Turn on the BigQuery export for its Firebase project, then put the dataset name (<code>analytics_…</code>) in apps.json.</li>'+
+      '<li>Run <code>python3 bigquery/refresh_data.py --setup</code> once, then the daily refresh fills the portal.</li>'+
+      '<li>The app now shows on every page of the portal.</li></ol>');
+  return [html,()=>{}];
+};
+const TABS=[["overview","Overview","grid","How all apps are doing at a glance"],["acquisition","Acquisition","userplus","Where new users come from, and which campaigns pay back"],["retention","Retention","repeat","Who comes back after day 1, 7 and 30"],["engagement","Engagement","activity","What people actually do inside the apps"],["monetization","Monetization","rupee","Which ads and placements make money"],["investment","Ad investment","target","What you spent on Google Ads campaigns, and what it earned back"],["health","Data health","shield","Is the tracking still working?"],["apps","Apps","settings","Add, remove and configure the apps in the portal"]];
+const byId=(id)=>document.getElementById(id);
+
+// ---------------------------------------------------------------- shell
+function render(){
+  byId("tabs").innerHTML=TABS.map(([k,l,ic])=>'<button role="tab" data-t="'+k+'" aria-selected="'+(state.tab===k)+'">'+svgIcon(ic,18)+l+'</button>').join("");
+  byId("appList").innerHTML='<button data-a="All" aria-pressed="'+(state.app==="All")+'"><span class="av" style="background:linear-gradient(135deg,var(--accent),var(--accent-2))">All</span>All apps</button>'+APPS.map(a=>'<button data-a="'+esc(a.name)+'" aria-pressed="'+(state.app===a.name)+'">'+avatar(a)+esc(a.name)+'</button>').join("");
+  const T=TABS.find(t=>t[0]===state.tab);byId("ptitle").textContent=T[1];byId("psub").textContent=T[3]+" · "+(state.app==="All"?"All apps":state.app)+" · "+(state.tab==="investment"&&LIVE&&LIVE.ads_overview&&!adsOn()?"all time":"last "+state.range+" days");
+  byId("appSel").innerHTML=['<option>All</option>',...APPS.map(a=>'<option>'+esc(a.name)+'</option>')].join("");
+  byId("appSel").value=state.app;
+  byId("addBtnSide").disabled=APPS.length>=MAX_APPS;byId("addBtnSide").title=APPS.length>=MAX_APPS?"The portal shows up to 8 apps":"";
+  document.querySelectorAll("#rangeSeg button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.r===state.range));
+  byId("rangeSeg").style.visibility=state.tab==="investment"&&LIVE&&LIVE.ads_overview&&!adsOn()?"hidden":"";
+  ADS_DRAW=null;const [html,draw]=PAGES[state.tab]();byId("page").innerHTML=html;draw();if(ADS_DRAW)ADS_DRAW();if(byId("adsFiles"))loadAdsFiles();
+}
+byId("appSel").addEventListener("change",e=>{state.app=e.target.value;render()});
+byId("appList").addEventListener("click",e=>{const b=e.target.closest("button");if(b){state.app=b.dataset.a;render()}});
+byId("rangeSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(b){state.range=+b.dataset.r;render()}});
+byId("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){state.tab=b.dataset.t;history.replaceState(null,"","#"+state.tab);render()}});
+// ---------------------------------------------------------------- add-app dialog (step 1: tracking checklist, step 2: Play link + details)
+const dlg=byId("addDlg"),F={play:byId("fPlay"),name:byId("fName"),pkg:byId("fPkg"),proj:byId("fProj"),ds:byId("fDs"),ev:byId("fEv"),iap:byId("fIap")};
+let step=1;
+function setStep(n){step=n;byId("step1").hidden=n!==1;byId("step2").hidden=n!==2;byId("st2").classList.toggle("on",n===2);byId("addBack").hidden=n!==2;
+  byId("addSave").textContent=n===1?"Continue":"Add app";byId("addSub").textContent=n===1?"Step 1 of 2: make sure the app sends the events the portal needs.":"Step 2 of 2: the app's Google Play link and details.";
+  if(n===2)F.play.focus();}
+function openAdd(){
+  if(APPS.length>=MAX_APPS)return;
+  byId("addForm").reset();["ePlay","eName","ePkg","eProj","eDs","eEv","eForm","eCk"].forEach(k=>byId(k).textContent="");Object.values(F).forEach(x=>x.removeAttribute("aria-invalid"));
+  document.querySelectorAll("#ckList details").forEach(d=>d.open=false);
+  byId("quick").innerHTML=QUICK.filter(q=>!APPS.some(a=>a.pkg===q.pkg)).map(q=>'<button type="button" data-pkg="'+esc(q.pkg)+'">'+esc(q.name)+'</button>').join("")||'<span class="muted">All your known apps are already added.</span>';
+  setStep(1);dlg.showModal();
+}
+function fieldErr(input,id,msg){byId(id).textContent=msg||"";if(msg)input.setAttribute("aria-invalid","true");else input.removeAttribute("aria-invalid");return !msg}
+function syncPkg(){const p=pkgFromPlay(F.play.value);F.pkg.value=p||"";return p}
+F.play.addEventListener("input",syncPkg);
+function submitAdd(e){
+  e.preventDefault();
+  if(step===1){
+    const left=[...document.querySelectorAll("#ckList input[type=checkbox]")].filter(c=>!c.checked).length;
+    if(left){byId("eCk").textContent=left+(left>1?" items are":" item is")+" not ticked yet. Add the missing tracking to the app first; the portal cannot show data the app does not send.";return}
+    byId("eCk").textContent="";setStep(2);return;
+  }
+  const pkg=syncPkg(),name=F.name.value.trim(),proj=F.proj.value.trim(),ds=F.ds.value.trim();
+  const core=F.ev.value.split(",").map(x=>x.trim()).filter(Boolean);
+  let ok=true;
+  ok=fieldErr(F.play,"ePlay",!F.play.value.trim()?"Paste the app's Google Play link":!pkg?"Use the link from play.google.com, like https://play.google.com/store/apps/details?id=com.example.app":APPS.some(a=>a.pkg===pkg)?"This app is already in the portal":"")&&ok;
+  ok=fieldErr(F.name,"eName",!name?"Enter a name":!RX.name.test(name)?"Up to 40 characters, no quotes or < >":APPS.some(a=>a.name.toLowerCase()===name.toLowerCase())?"An app with this name is already in the portal":"")&&ok;
+  ok=fieldErr(F.proj,"eProj",!proj?"Enter the Firebase project ID":!RX.proj.test(proj)?"6-30 lowercase letters, digits or dashes":"")&&ok;
+  ok=fieldErr(F.ds,"eDs",ds&&!RX.ds.test(ds)?"Should look like analytics_123456789":"")&&ok;
+  const bad=core.filter(x=>!RX.ev.test(x));
+  ok=fieldErr(F.ev,"eEv",!core.length?"Enter at least one core action event from the checklist":bad.length?"Not valid Firebase event names: "+bad.join(", "):core.length>6?"Use at most 6 events":"")&&ok;
+  if(!ok)return;
+  const slot=SLOTS.find(sl=>!APPS.some(a=>a.color===sl));
+  if(!slot){byId("eForm").textContent="All 8 colour slots are used.";return}
+  addAppFromConfig({name,pkg,play:playFor(pkg),project:proj,dataset:ds,core,iap:F.iap.checked,slot});saveCustom();
+  dlg.close();state.app=name;render();
+}
+byId("addForm").addEventListener("submit",submitAdd);
+byId("addCancel").addEventListener("click",()=>dlg.close());
+byId("addBack").addEventListener("click",()=>setStep(1));
+byId("ckList").addEventListener("click",e=>{if(e.target.matches("input[type=checkbox]"))e.stopPropagation()});
+byId("quick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const q=QUICK.find(x=>x.pkg===b.dataset.pkg);if(!q)return;F.play.value=playFor(q.pkg);syncPkg();F.name.value=q.name;F.proj.value=q.project;(q.project?F.ev:F.proj).focus()});
+byId("addBtnSide").addEventListener("click",openAdd);
+byId("page").addEventListener("change",e=>{if(e.target.id==="adsFile"){uploadAds(e.target.files[0]);e.target.value=""}});
+byId("page").addEventListener("dragover",e=>{const u=e.target.closest&&e.target.closest("#adsUpl");if(u){e.preventDefault();u.classList.add("drag")}});
+byId("page").addEventListener("dragleave",e=>{const u=e.target.closest&&e.target.closest("#adsUpl");if(u)u.classList.remove("drag")});
+byId("page").addEventListener("drop",e=>{const u=e.target.closest&&e.target.closest("#adsUpl");if(u){e.preventDefault();u.classList.remove("drag");uploadAds(e.dataTransfer.files[0])}});
+byId("page").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b)return;
+  if(b.dataset.act==="add")openAdd();
+  else if(b.dataset.act==="json")downloadAppsJson();
+  else if(b.dataset.act==="adsdel"&&confirm("Remove "+b.dataset.name+"? Its spend leaves the portal unless another file covers the same days.")){
+    fetch("/api/ads-delete?name="+encodeURIComponent(b.dataset.name),{method:"POST"}).then(r=>r.json()).then(d=>afterAdsChange(d,"Removed.")).catch(()=>{})}
+  else if(b.dataset.act==="remove"&&confirm("Remove "+b.dataset.name+" from the portal? You can add it again later."))  {removeApp(b.dataset.name);render()}});
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,150)});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render);
+function SRC(){return LIVE&&LIVE.source==="api"?"Google Analytics + AdMob":"BigQuery"}
+function applyLive(d){
+  LIVE=d;const miss=Object.keys(d.missing||{});
+  dates=d.dates.map(x=>new Date(x+"T00:00:00"));DAYS=dates.length;END=dates[DAYS-1];
+  CUR=({INR:"₹",USD:"$",EUR:"€",GBP:"£"})[d.ad_currency]||(d.ad_currency?d.ad_currency+" ":"₹");IAP_RATE=d.ad_currency==="USD"?1:84;
+  APPS.length=0;for(const k in daily)delete daily[k];
+  d.apps.forEach((x,i)=>{
+    const ret=d.retention[x.name]||{},comb=["d1","d7","d30"].map(k=>{let s=0,n=0;for(const ch of Object.values(ret))if(ok(ch[k].rate)){s+=ch[k].rate*ch[k].n;n+=ch[k].n}return n?s/n:null});
+    APPS.push({name:x.name,pkg:x.package,play:x.play_store_url,project:x.firebase_project,dataset:x.bigquery_dataset,core:x.core_events||[],iap:!!x.iap,color:SLOTS[i%SLOTS.length],
+      d:comb,act:(d.activation[x.name]||{}).rate??null,feats:null,funnel:null});
+    daily[x.name]=d.daily[x.name]||dates.map(()=>({active:0,newU:0,newPaid:0,newOrg:0,sessions:0,adRev:0,imps:0,purchasers:0,iap:0,crashes:0}));
+  });
+  document.title="G-Tech Apps Portal · Powered by G-Tech";
+  byId("modeTag").textContent="Play Store analytics · live";
+  byId("sideNote").textContent="Live data from "+SRC()+", up to "+d.last_date+".";
+  const b=byId("modeBanner");b.style.background="color-mix(in srgb,var(--good) 10%,var(--surface-1))";b.style.borderColor="color-mix(in srgb,var(--good) 45%,transparent)";
+  b.innerHTML='<span>🟢</span><div><b>Live data.</b> From '+SRC()+', up to '+esc(d.last_date)+' (refreshed '+esc(new Date(d.generated_at).toLocaleString("en-IN"))+'). '+DAYS+' days of history'+(DAYS<14?': most comparisons and retention appear after a few weeks.':'.')+(miss.length?' <b>No Analytics access yet for '+esc(miss.join(", "))+'</b>: their users, retention and features stay at 0 until that Google account is connected; their ad revenue (AdMob) is included.':'')+(d.source==="api"?' Lifetime value and activation need the BigQuery export (per-user data).':'')+'</div>';
+}
+const h=location.hash.slice(1);if(PAGES[h])state.tab=h;
+// ---------------------------------------------------------------- login session (served by serve.py)
+const toLogin=()=>location.replace("/login");
+let AUTH_CH=null;try{AUTH_CH=new BroadcastChannel("gtech-auth");AUTH_CH.onmessage=e=>{if(e.data==="logout")toLogin()}}catch(_){}
+async function checkSession(){try{const r=await fetch("/api/session",{cache:"no-store"});if(r.status===401)toLogin();else if(r.ok)byId("logoutBtn").hidden=false}catch(_){}}
+byId("logoutBtn").addEventListener("click",async()=>{if(!confirm("Log out? Every open portal tab will close the session."))return;
+  try{await fetch("/api/logout",{method:"POST"})}catch(_){}try{AUTH_CH&&AUTH_CH.postMessage("logout")}catch(_){}toLogin()});
+checkSession();setInterval(checkSession,15000);
+addEventListener("focus",checkSession);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkSession()});
+fetch("data.json",{cache:"no-store"}).then(r=>{if(r.status===401){toLogin();return null}return r.ok?r.json():null}).catch(()=>null).then(d=>{
+  if(d&&Array.isArray(d.dates)&&d.dates.length&&Array.isArray(d.apps))applyLive(d);
+  loadCustomApps();render();
+});
+</script>
+</body>
+</html>
