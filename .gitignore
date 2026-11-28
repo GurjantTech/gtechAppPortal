@@ -7,3 +7,6 @@ refresh.log
 # Python
 __pycache__/
 *.pyc
+
+# Backups / archives (may contain keys)
+*.zip
