@@ -37,3 +37,6 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Built website (published to gh-pages by site/publish.py)
+_site/

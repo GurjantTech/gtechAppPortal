@@ -788,7 +788,7 @@ function profitRows(){
     else v=["good","Profitable",LIVE&&!adsOn()?(LIVE.ads_overview?"Ad spend is all-time only: see the Ad investment page":"Google Ads spend not connected: profit assumes no ad spend"):"No ad spend in this period"];
     return {a,ad,iap,rev,spend,profit,margin:rev?profit/rev:0,perUser:sum(r,"active")?profit/(sum(r,"active")/Math.max(1,r.length)):null,v}}).sort((x,y)=>y.profit-x.profit);
 }
-function adsUpload(){return '<div class="upl" id="adsUpl"><label class="btn primary sm" for="adsFile">⬆ Upload Google Ads file (.zip or .csv)</label><input type="file" id="adsFile" accept=".zip,.csv,.tsv,.txt"><span class="muted" style="font-size:12.5px">or drag the file here</span><span class="msg" id="adsMsg"></span><div class="files" id="adsFiles"></div></div>'}
+function adsUpload(){if(window.GT_STATIC)return '<p class="muted" style="font-size:12.5px;margin:12px 0 0">To update ad spend: upload the new Google Ads zip in the portal on your laptop (<code>python3 serve.py</code>), then run <code>python3 site/publish.py</code>.</p>';return '<div class="upl" id="adsUpl"><label class="btn primary sm" for="adsFile">⬆ Upload Google Ads file (.zip or .csv)</label><input type="file" id="adsFile" accept=".zip,.csv,.tsv,.txt"><span class="muted" style="font-size:12.5px">or drag the file here</span><span class="msg" id="adsMsg"></span><div class="files" id="adsFiles"></div></div>'}
 async function loadAdsFiles(){const el=byId("adsFiles");if(!el)return;
   try{const r=await fetch("/api/ads-files",{cache:"no-store"});if(r.status===401)return location.replace("/login");if(!r.ok)throw 0;const d=await r.json();
     el.innerHTML=d.files.length?'<span class="muted">Imported files (newest wins for the same day and campaign):</span>'+d.files.map(f=>'<div><code>'+esc(f.name)+'</code><span class="muted">'+esc(f.saved.replace("T"," "))+'</span><button class="btn sm danger" type="button" data-act="adsdel" data-name="'+esc(f.name)+'">Remove</button></div>').join(""):"";
@@ -805,7 +805,7 @@ async function afterAdsChange(d,okText){const out=d.output||"";
   await reloadLive();const m=byId("adsMsg");if(!m)return;
   const lines=out.split("\n").filter(l=>/!|Google Ads:/.test(l)).map(l=>l.replace(/^\s*!\s*/,"").replace(/^Google Ads CSV:\s*/,""));
   m.className="msg "+(d.ok&&!/!\s/.test(out)?"okm":"err");m.textContent=(d.ok?okText+" ":"")+lines.join(" · ")}
-async function reloadLive(){const d=await fetch("data.json",{cache:"no-store"}).then(r=>{if(r.status===401){location.replace("/login");return null}return r.ok?r.json():null}).catch(()=>null);
+async function reloadLive(){const d=await loadData();
   if(d&&Array.isArray(d.dates)&&d.dates.length){applyLive(d);loadCustomApps()}render()}
 function adsOn(){return !!(LIVE&&LIVE.ads_spend&&LIVE.ads_spend.connected)}
 let ADS_DRAW=null;
@@ -1027,15 +1027,35 @@ function applyLive(d){
   b.innerHTML='<span>🟢</span><div><b>Live data.</b> From '+SRC()+', up to '+esc(d.last_date)+' (refreshed '+esc(new Date(d.generated_at).toLocaleString("en-IN"))+'). '+DAYS+' days of history'+(DAYS<14?': most comparisons and retention appear after a few weeks.':'.')+(miss.length?' <b>No Analytics access yet for '+esc(miss.join(", "))+'</b>: their users, retention and features stay at 0 until that Google account is connected; their ad revenue (AdMob) is included.':'')+(d.source==="api"?' Lifetime value and activation need the BigQuery export (per-user data).':'')+'</div>';
 }
 const h=location.hash.slice(1);if(PAGES[h])state.tab=h;
-// ---------------------------------------------------------------- login session (served by serve.py)
-const toLogin=()=>location.replace("/login");
+// ---------------------------------------------------------------- login session
+// Laptop: serve.py checks the session. Website (GitHub Pages, window.GT_STATIC): data.enc.json is decrypted here with
+// the key the login page derived from the access ID; without it the data cannot be read.
+const STATIC=!!window.GT_STATIC;
+const toLogin=()=>location.replace(STATIC?"index.html":"/login");
+function staticKey(){try{const s=JSON.parse(localStorage.getItem("gt_key")||"null");return s&&s.exp>Date.now()?s:null}catch(_){return null}}
+async function loadData(){
+  if(!STATIC)return fetch("data.json",{cache:"no-store"}).then(r=>{if(r.status===401){toLogin();return null}return r.ok?r.json():null}).catch(()=>null);
+  const s=staticKey();if(!s){toLogin();return null}
+  try{const enc=await fetch("data.enc.json",{cache:"no-store"}).then(r=>r.json());
+    const unb64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+    const key=await crypto.subtle.importKey("raw",unb64(s.k),{name:"AES-GCM"},false,["decrypt"]);
+    const gz=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(enc.iv)},key,unb64(enc.ct));
+    return JSON.parse(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+  }catch(_){localStorage.removeItem("gt_key");toLogin();return null}
+}
 let AUTH_CH=null;try{AUTH_CH=new BroadcastChannel("gtech-auth");AUTH_CH.onmessage=e=>{if(e.data==="logout")toLogin()}}catch(_){}
-async function checkSession(){try{const r=await fetch("/api/session",{cache:"no-store"});if(r.status===401)toLogin();else if(r.ok)byId("logoutBtn").hidden=false}catch(_){}}
+async function checkSession(){
+  if(STATIC){if(staticKey())byId("logoutBtn").hidden=false;else toLogin();return}
+  try{const r=await fetch("/api/session",{cache:"no-store"});if(r.status===401)toLogin();else if(r.ok)byId("logoutBtn").hidden=false}catch(_){}}
+addEventListener("storage",e=>{if(STATIC&&e.key==="gt_key"&&!e.newValue)toLogin()});
 byId("logoutBtn").addEventListener("click",async()=>{if(!confirm("Log out? Every open portal tab will close the session."))return;
-  try{await fetch("/api/logout",{method:"POST"})}catch(_){}try{AUTH_CH&&AUTH_CH.postMessage("logout")}catch(_){}toLogin()});
+  if(STATIC)localStorage.removeItem("gt_key");else try{await fetch("/api/logout",{method:"POST"})}catch(_){}
+  try{AUTH_CH&&AUTH_CH.postMessage("logout")}catch(_){}toLogin()});
+if(STATIC&&!staticKey())toLogin();
 checkSession();setInterval(checkSession,15000);
 addEventListener("focus",checkSession);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkSession()});
-fetch("data.json",{cache:"no-store"}).then(r=>{if(r.status===401){toLogin();return null}return r.ok?r.json():null}).catch(()=>null).then(d=>{
+loadData().then(d=>{
+  if(STATIC&&!d)return;                 // website: never show demo numbers, the login page takes over
   if(d&&Array.isArray(d.dates)&&d.dates.length&&Array.isArray(d.apps))applyLive(d);
   loadCustomApps();render();
 });

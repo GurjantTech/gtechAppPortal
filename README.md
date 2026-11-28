@@ -35,6 +35,20 @@ Firebase console → ⚙ Project settings → **Integrations** → BigQuery → 
 `python3 serve.py` → http://localhost:8080 (serves the portal and accepts Google Ads CSV uploads; local only).
 The portal asks for the access ID first (a login session lasts 12 hours; **Log out** in the sidebar ends it in every tab). Only a salted hash of the ID is kept, in `secrets/portal_auth.json`. Change the ID with `python3 serve.py --set-id`. 5 wrong tries lock the login for 5 minutes.
 
+## Website on GitHub Pages (encrypted)
+The same portal as a website, with no server: `site/publish.py` encrypts `data.json` (AES-256-GCM, key derived from the
+access ID with PBKDF2, 600,000 rounds) and pushes the site to the `gh-pages` branch. The login page decrypts the data in
+the browser; without the access ID the published file can't be read. Each publish replaces `gh-pages` with one new
+commit, so old data doesn't pile up there.
+```
+python3 site/publish.py --init       # once: type the access ID (saves the key in secrets/site_key.json)
+python3 site/publish.py --refresh    # fetch fresh data from Google, then publish
+python3 site/publish.py              # publish the current data.json
+```
+GitHub → Settings → Pages → Source **Deploy from a branch** → Branch **gh-pages** / **(root)**. Site:
+https://gurjanttech.github.io/gtechAppPortal/ . To update ad spend, upload the Google Ads zip in the laptop portal,
+then publish. Changing the access ID: `python3 serve.py --set-id`, then `python3 site/publish.py --init` and publish.
+
 ## Real data today, with history: `api/refresh_api.py`
 The BigQuery export has no history before its link date. Until it has built up, fill the portal from the
 Google Analytics (Firebase) and AdMob APIs, which keep the full history. Both are free.
