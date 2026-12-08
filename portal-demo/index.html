@@ -210,6 +210,12 @@ dialog::backdrop{background:rgba(10,12,30,.55);backdrop-filter:blur(3px)}
 .logout{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 12px;padding:9px 10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.04);color:var(--side-text);font-weight:600;font-size:13px;cursor:pointer}
 .logout:hover{background:rgba(220,60,61,.18);border-color:rgba(220,60,61,.5);color:#fff}
 .logout[hidden]{display:none}
+.refresh:hover{background:rgba(91,108,255,.2);border-color:rgba(91,108,255,.55)}
+.refresh:disabled{opacity:.6;cursor:wait}
+.refresh.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.refresh-msg{margin:-6px 0 12px;font-size:11.5px;line-height:1.4}
+.refresh-msg.err{color:#ff8a8a}
 .powered{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--side-muted)}
 .powered .gm{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;color:#fff;font-weight:800;font-size:11px}
 .powered b{color:#fff;font-weight:700}
@@ -266,7 +272,7 @@ dialog::backdrop{background:rgba(10,12,30,.55);backdrop-filter:blur(3px)}
   <div class="side-h">Apps</div>
   <div id="appList"></div>
   <button class="addbtn" id="addBtnSide" type="button"><span class="av" style="background:var(--side-2);border:1px dashed var(--side-muted)">+</span>Add app</button>
-  <div class="side-foot"><button type="button" class="logout" id="logoutBtn" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Log out</button><div class="powered"><span class="gm">G</span><span>Powered by <b>G-Tech</b></span></div><div style="margin-top:8px" id="sideNote">Demo: sample data, not your real numbers.</div></div>
+  <div class="side-foot"><button type="button" class="logout refresh" id="refreshBtn" hidden title="Fetch the latest numbers from Google Analytics and AdMob"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>Refresh data</span></button><div class="refresh-msg" id="refreshMsg" hidden></div><button type="button" class="logout" id="logoutBtn" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Log out</button><div class="powered"><span class="gm">G</span><span>Powered by <b>G-Tech</b></span></div><div style="margin-top:8px" id="sideNote">Demo: sample data, not your real numbers.</div></div>
 </aside>
 <div class="scrim" id="scrim"></div>
 <div class="content">
@@ -856,7 +862,7 @@ function adsOverviewSection(){
   const src=O.currency==="INR"?"₹":(O.currency==="USD"?"$":(O.currency||"")+" ");
   const fmtSrc=v=>src+(+v).toLocaleString("en-IN",{minimumFractionDigits:0,maximumFractionDigits:0});
   const pkgOf=n=>(APPS.find(a=>a.name===n)||{}).pkg;
-  const groups={};for(const c of O.campaigns){const k=c.app||c.name;const g=groups[k]=groups[k]||{key:k,app:c.app,pkg:c.package,inPortal:c.in_portal,camps:[],cost:0,src:0,clicks:0};g.camps.push(c);g.cost+=c.cost_conv||0;g.src+=c.cost||0;g.clicks+=c.clicks||0}
+  const groups={};for(const c of O.campaigns){const k=c.app||c.name;const g=groups[k]=groups[k]||{key:k,app:c.app,pkg:c.package,inPortal:c.in_portal,camps:[],cost:0,src:0,clicks:0};g.camps.push(c);g.cost+=c.cost_cur||0;g.src+=c.cost||0;g.clicks+=c.clicks||0}
   let rows=Object.values(groups).map(g=>{const l=L.find(x=>x.package===g.pkg);const earned=l?l.rev:null;return {...g,earned,net:earned==null?null:earned-g.cost,roas:earned==null||!g.cost?null:earned/g.cost,active:g.camps.some(c=>/enabled|active/i.test(c.status))}}).sort((x,y)=>y.cost-x.cost);
   if(sel!=="All")rows=rows.filter(r=>r.app===sel);
   const inv=rows.reduce((s,r)=>s+r.cost,0),invSrc=rows.reduce((s,r)=>s+r.src,0);
@@ -876,11 +882,11 @@ function adsOverviewSection(){
   const uTot=urows.reduce((s,r)=>s+(r.paid||0),0),uAct=urows.reduce((s,r)=>s+r.act30,0),uRev=urows.reduce((s,r)=>s+r.rev,0);
   const short=l=>l.replace(/^(\d)(st|nd|rd|th) quarter \d\d(\d\d)$/i,"Q$1 '$3");
   ADS_DRAW=()=>{
-    if(byId("gq1")&&P.length){groupedBars(byId("gq1"),{groups:P.map(p=>short(p.label)),series:[{name:"Spend",c:css("--s2"),v:P.map(p=>p.cost_conv)}],fmt:fmtINR});
+    if(byId("gq1")&&P.length){groupedBars(byId("gq1"),{groups:P.map(p=>short(p.label)),series:[{name:"Spend",c:css("--s2"),v:P.map(p=>p.cost_cur)}],fmt:fmtINR});
       groupedBars(byId("gq2"),{groups:P.map(p=>short(p.label)),series:[{name:"Installs",c:css("--s1"),v:P.map(p=>p.installs)}],fmt:fmtInt})}
     if(byId("gu1")&&urows.some(r=>r.paid))groupedBars(byId("gu1"),{groups:urows.filter(r=>r.paid!=null).map(r=>r.name.length>14?r.name.slice(0,13)+"…":r.name),series:[{name:"From ads",c:css("--s2"),v:urows.filter(r=>r.paid!=null).map(r=>r.paid)},{name:"Organic / direct",c:css("--s1"),v:urows.filter(r=>r.paid!=null).map(r=>r.org)}],fmt:fmtInt});
-    if(byId("gn1"))hBars(byId("gn1"),{items:O.networks.filter(x=>x.cost>0).sort((a,b)=>b.cost-a.cost).map(x=>({k:x.name,v:x.cost_conv,clicks:x.clicks})),fmt:fmtINR,color:css("--s2"),extra:it=>[{k:"Clicks",v:fmtInt(it.clicks)},{k:"Cost per click",v:it.clicks?fmtINR2(it.v/it.clicks):"—"}]});
-    if(byId("gn2"))hBars(byId("gn2"),{items:O.devices.filter(x=>x.cost>0.5).sort((a,b)=>b.cost-a.cost).map(x=>({k:x.name,v:x.cost_conv,clicks:x.clicks})),fmt:fmtINR,color:css("--s3"),extra:it=>[{k:"Clicks",v:fmtInt(it.clicks)}]});
+    if(byId("gn1"))hBars(byId("gn1"),{items:O.networks.filter(x=>x.cost>0).sort((a,b)=>b.cost-a.cost).map(x=>({k:x.name,v:x.cost_cur,clicks:x.clicks})),fmt:fmtINR,color:css("--s2"),extra:it=>[{k:"Clicks",v:fmtInt(it.clicks)},{k:"Cost per click",v:it.clicks?fmtINR2(it.v/it.clicks):"—"}]});
+    if(byId("gn2"))hBars(byId("gn2"),{items:O.devices.filter(x=>x.cost>0.5).sort((a,b)=>b.cost-a.cost).map(x=>({k:x.name,v:x.cost_cur,clicks:x.clicks})),fmt:fmtINR,color:css("--s3"),extra:it=>[{k:"Clicks",v:fmtInt(it.clicks)}]});
   };
   const li=(e,h)=>'<li><span class="e">'+e+'</span><span>'+h+'</span></li>';
   const ins=[];
@@ -893,8 +899,8 @@ function adsOverviewSection(){
   if(run.length)ins.push(li("⏸️","Running campaigns that have not paid back yet: <b>"+run.map(r=>esc(r.app||r.key)).join(", ")+"</b>."));
   if(inst&&earned)ins.push(li("👤","An install from ads costs about <b>"+fmtINR2(inv/inst)+"</b>; across everything, the apps earned about <b>"+fmtINR2(earned/inst)+"</b> per install from ads. Ads pay back when the second number is bigger than the first."));
   if(uTot)ins.push(li("👥","<b>"+fmtInt(uTot)+"</b> users came from ads (first visit from a Google Ads click, per Analytics); <b>"+fmtInt(uAct)+"</b> of them used an app in the last 30 days. Together they brought in <b>"+fmtINR(uRev)+"</b> of ad revenue."));
-  const netAll=O.networks.reduce((s,x)=>s+(x.cost_conv||0),0),disp=O.networks.find(x=>/display/i.test(x.name));
-  if(sel==="All"&&disp&&netAll)ins.push(li("🖥️","<b>"+pct(disp.cost_conv/netAll,0)+"</b> of the money went to the Display network. Display clicks are often accidental; if users from ads leave fast, try excluding Display or using Search-only."));
+  const netAll=O.networks.reduce((s,x)=>s+(x.cost_cur||0),0),disp=O.networks.find(x=>/display/i.test(x.name));
+  if(sel==="All"&&disp&&netAll)ins.push(li("🖥️","<b>"+pct(disp.cost_cur/netAll,0)+"</b> of the money went to the Display network. Display clicks are often accidental; if users from ads leave fast, try excluding Display or using Search-only."));
   return '<div class="grid g6">'+
     tile("Invested till now",inv,inv,null,fmtINR,false,fmtSrc(invSrc)+" in Google Ads"+(sel==="All"?", all campaigns":""),{ic:"target",hero:true})+
     tile("Earned from ads (AdMob)",earned,earned,null,fmtINR,true,sel==="All"?"All apps, all time":"This app, all time",{ic:"rupee"})+
@@ -1094,7 +1100,22 @@ async function loadData(){
 let AUTH_CH=null;try{AUTH_CH=new BroadcastChannel("gtech-auth");AUTH_CH.onmessage=e=>{if(e.data==="logout")toLogin()}}catch(_){}
 async function checkSession(){
   if(STATIC){if(staticKey())byId("logoutBtn").hidden=false;else toLogin();return}
-  try{const r=await fetch("/api/session",{cache:"no-store"});if(r.status===401)toLogin();else if(r.ok)byId("logoutBtn").hidden=false}catch(_){}}
+  try{const r=await fetch("/api/session",{cache:"no-store"});if(r.status===401)toLogin();else if(r.ok){byId("logoutBtn").hidden=false;byId("refreshBtn").hidden=false}}catch(_){}}
+// Laptop only: "Refresh data" asks serve.py to run api/refresh_api.py, polls until it ends, then reloads data.json.
+let REFRESH_POLL=null;
+function refreshUI(st){const b=byId("refreshBtn"),m=byId("refreshMsg");
+  b.disabled=!!st.running;b.classList.toggle("spin",!!st.running);b.querySelector("span").textContent=st.running?"Fetching from Google …":"Refresh data";
+  if(st.running){m.hidden=false;m.className="refresh-msg";m.textContent="Takes about a minute. You can keep using the portal."}
+  else if(st.ok===false){const last=(st.output||"").split("\n").filter(l=>l.trim()).slice(-2).join(" ");m.hidden=false;m.className="refresh-msg err";m.textContent="Refresh failed: "+(last||"unknown error")}}
+async function pollRefresh(first){
+  try{const r=await fetch("/api/refresh",{cache:"no-store"});if(r.status===401)return toLogin();const st=await r.json();refreshUI(st);
+    if(st.running){REFRESH_POLL=setTimeout(()=>pollRefresh(false),3000);return}
+    if(!first&&st.ok){await reloadLive();const m=byId("refreshMsg");m.hidden=false;m.className="refresh-msg";m.textContent="Updated "+new Date().toLocaleTimeString("en-IN")+"."}
+  }catch(_){}}
+if(!STATIC){byId("refreshBtn").addEventListener("click",async()=>{
+  try{const r=await fetch("/api/refresh",{method:"POST"});if(r.status===401)return toLogin();refreshUI(await r.json());clearTimeout(REFRESH_POLL);REFRESH_POLL=setTimeout(()=>pollRefresh(false),3000)}
+  catch(_){const m=byId("refreshMsg");m.hidden=false;m.className="refresh-msg err";m.textContent="Could not reach the portal server."}});
+  pollRefresh(true)}
 addEventListener("storage",e=>{if(STATIC&&e.key==="gt_key"&&!e.newValue)toLogin()});
 byId("logoutBtn").addEventListener("click",async()=>{if(!confirm("Log out? Every open portal tab will close the session."))return;
   if(STATIC)localStorage.removeItem("gt_key");else try{await fetch("/api/logout",{method:"POST"})}catch(_){}

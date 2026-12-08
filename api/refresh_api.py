@@ -205,12 +205,14 @@ def apply_overview_zip(data, cfg):
     if not ov:
         return
     cur = data.get("ad_currency") or "USD"
+    # cost_cur = the same spend converted into the portal currency (e.g. ₹ ÷ 84 = $). It is NOT cost per conversion:
+    # the Campaigns card has no installs column, so per-campaign cost per install is unknown.
     conv = lambda v: ads_csv.to_usd(v, ov["currency"], cur) if v is not None else None  # noqa: E731
     lifetime = (data.get("admob_lifetime") or {}).get("apps", [])
     pkg_name = {a["package"]: a["name"] for a in cfg["apps"]}
     norm = lambda x: "".join(ch for ch in x.lower() if ch.isalnum())  # noqa: E731
     for c in ov["campaigns"]:
-        c["cost_conv"] = conv(c["cost"])
+        c["cost_cur"] = conv(c["cost"])
         app = ads_csv.campaign_app(c["name"], cfg["apps"])
         pkg = next((a["package"] for a in cfg["apps"] if a["name"] == app), None)
         if not app:   # an app that is in AdMob but not in the portal: match the first word of its AdMob name
@@ -224,10 +226,10 @@ def apply_overview_zip(data, cfg):
             c["app"] = pkg_name[pkg]
     if ov["series"]:
         for pt in ov["series"]["points"]:
-            pt["cost_conv"] = conv(pt["cost"])
+            pt["cost_cur"] = conv(pt["cost"])
     for k in ("networks", "devices"):
         for x in ov[k]:
-            x["cost_conv"] = conv(x["cost"])
+            x["cost_cur"] = conv(x["cost"])
     data["ads_overview"] = ov
     tot = sum(c["cost"] for c in ov["campaigns"])
     print(f"Google Ads overview ({zips[-1].name}): {len(ov['campaigns'])} campaigns, {ov['start']} .. {ov['end']}, "

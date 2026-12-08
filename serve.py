@@ -12,6 +12,8 @@ Endpoints (local machine only):
   POST /api/ads-upload        body = a Google Ads CSV or Overview zip; saved in ads_spend/, then imported
   GET  /api/ads-files         list the files in ads_spend/
   POST /api/ads-delete?name=  delete one of them, then re-import
+  POST /api/refresh           fetch fresh data from Google Analytics + AdMob (api/refresh_api.py) in the background
+  GET  /api/refresh           status of that fetch: {"running", "ok", "output", "finished"}
 """
 import datetime as dt
 import getpass
@@ -66,6 +68,20 @@ def reimport():
     r = subprocess.run([sys.executable, str(ROOT / "api" / "refresh_api.py"), "--ads-only"],
                        capture_output=True, text=True, cwd=ROOT, timeout=120)
     return r.returncode == 0, (r.stdout + r.stderr).strip()
+
+
+REFRESH = {"running": False, "ok": None, "output": "", "started": None, "finished": None}
+
+
+def run_refresh():
+    try:
+        r = subprocess.run([sys.executable, str(ROOT / "api" / "refresh_api.py")],
+                           capture_output=True, text=True, cwd=ROOT, timeout=900)
+        ok, out = r.returncode == 0, (r.stdout + r.stderr).strip()
+    except Exception as e:                                    # timeout, missing python, ...
+        ok, out = False, str(e)
+    with LOCK:
+        REFRESH.update(running=False, ok=ok, output=out[-4000:], finished=dt.datetime.now().isoformat(timespec="seconds"))
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -144,6 +160,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.send_json(200, {"files": [{"name": p.name, "size": p.stat().st_size,
                                                    "saved": dt.datetime.fromtimestamp(p.stat().st_mtime).isoformat(timespec="minutes")}
                                                   for p in files if p.is_file()]})
+        if path == "/api/refresh":
+            with LOCK:
+                return self.send_json(200, dict(REFRESH))
         return super().do_GET()
 
     def do_HEAD(self):
@@ -197,6 +216,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 reimport()
                 return self.send_json(200, {"ok": False, "output": out.replace(dest.name, orig)})
             return self.send_json(200, {"ok": ok, "saved": dest.name, "output": out})
+        if url.path == "/api/refresh":
+            with LOCK:
+                if not REFRESH["running"]:
+                    REFRESH.update(running=True, ok=None, output="", finished=None,
+                                   started=dt.datetime.now().isoformat(timespec="seconds"))
+                    threading.Thread(target=run_refresh, daemon=True).start()
+                return self.send_json(200, dict(REFRESH))
         if url.path == "/api/ads-delete":
             name = urllib.parse.parse_qs(url.query).get("name", [""])[0]
             target = ADS / Path(name).name
