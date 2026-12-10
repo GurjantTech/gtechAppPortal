@@ -66,6 +66,7 @@ aside{width:236px;flex:none;background:var(--side);color:var(--side-text);positi
 main{max-width:1320px;margin:0 auto;padding:22px 28px 40px}
 .demo{display:flex;gap:10px;align-items:flex-start;background:var(--demo-bg);border:1px solid var(--demo-border);border-radius:12px;padding:10px 14px;margin-bottom:20px;font-size:13px}
 .demo b{font-weight:700}
+.demo .upd{margin-left:auto;padding-left:12px;color:var(--text-secondary);white-space:nowrap}
 .grid{display:grid;gap:18px}
 .g6{grid-template-columns:repeat(auto-fit,minmax(158px,1fr))}
 .g7{grid-template-columns:repeat(auto-fit,minmax(136px,1fr))}
@@ -284,7 +285,7 @@ dialog::backdrop{background:rgba(10,12,30,.55);backdrop-filter:blur(3px)}
       <select id="appSel"></select>
     </label>
     <div class="seg" id="rangeSeg" role="group" aria-label="Period">
-      <button data-r="7">7 days</button><button data-r="30">30 days</button><button data-r="90">90 days</button>
+      <button data-r="1" id="todayBtn">Last day</button><button data-r="7">7 days</button><button data-r="30">30 days</button><button data-r="90">90 days</button>
     </div>
   </div>
 </div>
@@ -475,14 +476,23 @@ const fmtUSD=(n)=>"$"+Math.round(n).toLocaleString("en-US");
 const pct=(n,d=1)=>!ok(n)?"—":(n*100).toFixed(d)+"%";
 const dlabel=(d)=>d.toLocaleDateString("en-IN",{day:"numeric",month:"short"});
 const esc=(s)=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function slice(app,offset=0){const arr=daily[app]||[];const end=DAYS-offset;if(end<=0)return [];return arr.slice(Math.max(0,end-state.range),end)}
+// "Today" (range 1): live data carries today's incomplete day separately (LIVE.today), so the 7/30/90-day views
+// end at the last complete day and only the Today view adds it.
+const isToday=()=>state.range===1;
+const partToday=()=>false;   // "Last day" shows the last complete day; set to isToday()&&!!(LIVE&&LIVE.today&&LIVE.today.daily) to show today so far instead
+const nDays=()=>DAYS+(partToday()?1:0);
+const inTxt=()=>isToday()?(partToday()||!LIVE?"on the last day":"on "+dlabel(dates[DAYS-1])):"in the last "+state.range+" days";
+const lastTxt=()=>isToday()?(partToday()||!LIVE?"last day":dlabel(dates[DAYS-1])):"last "+state.range+" days";
+const wTxt=w=>w===1?"last day":w+"d";
+function rowsOf(app){const arr=daily[app]||[];return partToday()?arr.concat([LIVE.today.daily[app]||{}]):arr}
+function slice(app,offset=0){const arr=rowsOf(app);const end=arr.length-offset;if(end<=0)return [];return arr.slice(Math.max(0,end-state.range),end)}
 const NOPREV={active:null,newU:null,newPaid:null,adRev:null,iap:null,purchasers:null,imps:null,crashes:null,sessions:null,avgDau:null,arpdau:null};
 function sum(rows,k){return rows.reduce((s,r)=>s+(r[k]||0),0)}
 function totals(offset=0){
-  if(offset&&DAYS<state.range+offset)return NOPREV;   // not enough history for the previous period
+  if(offset&&(nDays()<state.range+offset||partToday()))return NOPREV;   // today is incomplete: no fair comparison   // not enough history for the previous period
   const t={active:0,newU:0,newPaid:0,adRev:0,iap:0,purchasers:0,imps:0,crashes:0,sessions:0};
   for(const a of appsInScope()){const rows=slice(a.name,offset);for(const k in t)t[k]+=sum(rows,k)}
-  const nd=Math.max(1,Math.min(state.range,DAYS-offset));t.avgDau=t.active/nd;t.arpdau=t.active?t.adRev/t.active:null;return t;
+  const nd=Math.max(1,Math.min(state.range,nDays()-offset));t.avgDau=t.active/nd;t.arpdau=t.active?t.adRev/t.active:null;return t;
 }
 function retention(app,ch){ // demo: retention per app, slightly lower for paid
   if(LIVE){const r=(LIVE.retention[app]||{})[ch];return r?[r.d1.rate,r.d7.rate,r.d30.rate]:[null,null,null]}
@@ -625,20 +635,21 @@ const IC={
   shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
 };
 const svgIcon=(k,size=18,color="currentColor")=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="'+color+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[k]+'</svg>';
-function scopeDaily(key,div){const apps=appsInScope();const L=Math.min(state.range,DAYS);return [...Array(L)].map((_,i)=>{let a=0,b=0;for(const ap of apps){const r=slice(ap.name)[i];if(!r)continue;a+=r[key]||0;if(div)b+=r[div]||0}return div?(b?a/b:0):a})}
+function scopeDaily(key,div){const apps=appsInScope();const L=Math.min(state.range,nDays());return [...Array(L)].map((_,i)=>{let a=0,b=0;for(const ap of apps){const r=slice(ap.name)[i];if(!r)continue;a+=r[key]||0;if(div)b+=r[div]||0}return div?(b?a/b:0):a})}
 function spark(v){if(!v||v.length<2)return "";const W=96,H=30,mn=Math.min(...v),mx=Math.max(...v),rg=mx-mn||1;
   const pts=v.map((y,i)=>[(i/(v.length-1))*W,H-3-(y-mn)/rg*(H-8)]);const d=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join("");
   const id="sp"+Math.random().toString(36).slice(2,8);const ac=css("--accent");
   return '<svg class="spark" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="'+ac+'" stop-opacity=".28"/><stop offset="1" stop-color="'+ac+'" stop-opacity="0"/></linearGradient></defs><path d="'+d+'L'+W+' '+H+'L0 '+H+'Z" fill="url(#'+id+')"/><path d="'+d+'" fill="none" stroke="'+ac+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>'}
 function tile(label,val,cur,prev,fmt,goodUp=true,note,x={}){
-  let d="";if(ok(prev)&&prev!==0&&ok(cur)){const ch=(cur-prev)/Math.abs(prev);const cls=Math.abs(ch)<.005?"flat":((ch>0)===goodUp?"up":"down");d='<div><span class="pill '+cls+'">'+(ch>0?"▲ ":ch<0?"▼ ":"")+pct(Math.abs(ch))+'</span><div class="vs">vs prev. '+state.range+'d</div></div>'}
+  let d="";if(ok(prev)&&prev!==0&&ok(cur)){const ch=(cur-prev)/Math.abs(prev);const cls=Math.abs(ch)<.005?"flat":((ch>0)===goodUp?"up":"down");d='<div><span class="pill '+cls+'">'+(ch>0?"▲ ":ch<0?"▼ ":"")+pct(Math.abs(ch))+'</span><div class="vs">'+(isToday()?'vs previous day':'vs prev. '+state.range+'d')+'</div></div>'}
   else if(note)d='<div class="vs">'+esc(note)+'</div>';
-  else if(LIVE&&prev!==undefined&&DAYS<2*state.range)d='<div class="vs" title="A comparison needs '+(2*state.range)+' days of data">No comparison yet</div>';
+  else if(partToday()&&prev!==undefined)d='<div class="vs" title="Today is not over yet, so it is not compared with yesterday">Day in progress</div>';
+  else if(LIVE&&prev!==undefined&&nDays()<2*state.range)d='<div class="vs" title="A comparison needs '+(2*state.range)+' days of data">No comparison yet</div>';
   const ac=css("--accent");
   return '<div class="card tile'+(x.hero?' hero-tile':'')+'" title="'+(x.hero?'Ad revenue + IAP revenue (IAP converted to '+CUR.trim()+'), before Google Play\'s fee':'')+'"><div class="top">'+(x.ic?'<div class="ic" style="background:color-mix(in srgb,'+ac+' 13%,transparent)">'+svgIcon(x.ic,18,ac)+'</div>':'')+'<div class="label">'+esc(label)+'</div></div><div class="value">'+esc(fmt(val))+'</div><div class="foot">'+d+spark(x.spark)+'</div></div>';
 }
 const ser=(apps,key,div)=>apps.map(a=>({name:a.name,c:css(a.color),v:slice(a.name).map(r=>div?r[key]/r[div]:r[key])}));
-const xDates=()=>dates.slice(Math.max(0,DAYS-state.range));
+const xDates=()=>{const all=partToday()?dates.concat([new Date(LIVE.today.date+"T00:00:00")]):dates;return all.slice(Math.max(0,all.length-state.range))};
 
 const PAGES={
 overview(){
@@ -646,7 +657,7 @@ overview(){
   const apps=appsInScope();
   const rows=APPS.map(a=>{const r=slice(a.name);const act=sum(r,"active"),rev=sum(r,"adRev");return {a,dau:act/Math.max(1,r.length),newU:sum(r,"newU"),rev,arpdau:act?rev/act:null,iap:sum(r,"iap"),d1:a.d[0],d7:a.d[1],ltv30:ltv(a.name,30)}}).sort((x,y)=>y.rev-x.rev);
   const best=rows[0],withRet=rows.filter(r=>ok(r.d7)),bestRet=[...withRet].sort((x,y)=>y.d7-x.d7)[0],worst=[...withRet].sort((x,y)=>x.d7-y.d7)[0];
-  const growth=DAYS<2*state.range?[]:APPS.map(a=>{const c=sum(slice(a.name),"active"),pv=sum(slice(a.name,state.range),"active");return {a,g:pv?(c-pv)/pv:null}}).filter(x=>ok(x.g)).sort((x,y)=>y.g-x.g);
+  const growth=nDays()<2*state.range||partToday()?[]:APPS.map(a=>{const c=sum(slice(a.name),"active"),pv=sum(slice(a.name,state.range),"active");return {a,g:pv?(c-pv)/pv:null}}).filter(x=>ok(x.g)).sort((x,y)=>y.g-x.g);
   const rn=retN();
   const totRev=x=>x.adRev+x.iap*IAP_RATE,ad=scopeDaily("adRev"),ip=scopeDaily("iap");
   const html='<div class="grid g7">'+
@@ -660,8 +671,8 @@ overview(){
   '</div><div class="gap"></div>'+
   '<h2 style="margin:4px 0 12px;font-size:17px;font-weight:750;letter-spacing:-.01em">Which app is profitable for you?</h2>'+profitSection()+
   '<div class="card hero"><h3>✨ Weekly summary</h3><p class="sub">'+(LIVE?'Written automatically from your '+SRC()+' data on this page.':'Written automatically from the numbers on this page. In this demo the numbers are made up, so the sentences are too.')+'</p><ul class="summary">'+
-    (best&&best.rev>0?'<li><span class="e">🏆</span><span><b>'+esc(best.a.name)+'</b> earns the most ad revenue: '+fmtINR(best.rev)+' in the last '+state.range+' days ('+pct(best.rev/rows.reduce((s,r)=>s+r.rev,0),0)+' of the total).</span></li>':'<li><span class="e">💤</span><span>No ad revenue recorded in this period yet. It appears once the app updates that send <code>ad_revenue</code> are installed.</span></li>')+
-    (growth.length>1?'<li><span class="e">📈</span><span>Fastest growing: <b>'+esc(growth[0].a.name)+'</b> ('+(growth[0].g>=0?"+":"")+pct(growth[0].g)+' active users vs the previous period). Shrinking most: <b>'+esc(growth[growth.length-1].a.name)+'</b> ('+pct(growth[growth.length-1].g)+').</span></li>':'<li><span class="e">📈</span><span>Growth comparison appears after '+(2*state.range)+' days of data.</span></li>')+
+    (best&&best.rev>0?'<li><span class="e">🏆</span><span><b>'+esc(best.a.name)+'</b> earns the most ad revenue: '+fmtINR(best.rev)+' '+inTxt()+' ('+pct(best.rev/rows.reduce((s,r)=>s+r.rev,0),0)+' of the total).</span></li>':'<li><span class="e">💤</span><span>No ad revenue recorded in this period yet. It appears once the app updates that send <code>ad_revenue</code> are installed.</span></li>')+
+    (growth.length>1?'<li><span class="e">📈</span><span>Fastest growing: <b>'+esc(growth[0].a.name)+'</b> ('+(growth[0].g>=0?"+":"")+pct(growth[0].g)+' active users vs the previous period). Shrinking most: <b>'+esc(growth[growth.length-1].a.name)+'</b> ('+pct(growth[growth.length-1].g)+').</span></li>':'<li><span class="e">📈</span><span>'+(partToday()?'Growth is not compared for today: the day is not over yet. Pick 7 days or more.</span></li>':'Growth comparison appears after '+(2*state.range)+' days of data.</span></li>'))+
     (withRet.length>1?'<li><span class="e">🔁</span><span>Best D7 retention: <b>'+esc(bestRet.a.name)+'</b> ('+pct(bestRet.d7)+'). Weakest: <b>'+esc(worst.a.name)+'</b> ('+pct(worst.d7)+'), so fix retention there before spending on installs.'+(LIVE&&rn<100?' Small sample: treat as a hint.':'')+'</span></li>':'<li><span class="e">🔁</span><span>D7 retention appears once install cohorts are at least 7 days old.</span></li>')+
     (()=>{const nc=APPS.filter(a=>!a.core||!a.core.length).map(a=>a.name);return nc.length?'<li><span class="e">⚠️</span><span><b>'+esc(nc.join(", "))+'</b> '+(nc.length>1?'have':'has')+' no core action events, so activation and feature usage cannot be measured (see Apps page).</span></li>':''})()+
   '</ul></div><div class="gap"></div>'+
@@ -693,10 +704,10 @@ acquisition(){
     tile("Paid share",t.newPaid/t.newU,t.newPaid/t.newU,null,v=>pct(v),true,"Of all new users",{ic:"percent",spark:scopeDaily("newPaid","newU")})+
   '</div><div class="gap"></div>'+
   card("a1","New users per day","Organic vs paid (first-touch source)")+'<div class="gap"></div>'+
-  (adsOn()?card("a2","Google Ads campaigns","Spend, installs and cost per install from Google Ads, last "+state.range+" days and all time.",
+  (adsOn()?card("a2","Google Ads campaigns","Spend, installs and cost per install from Google Ads, "+lastTxt()+" and all time.",
     (()=>{const w=state.range,cs=LIVE.campaigns.filter(c=>c.spend_all!==undefined&&(state.app==="All"||c.app===state.app)).sort((x,y)=>y.spend_all-x.spend_all);
-      return cs.length?'<div class="scroll"><table><thead><tr><th>Campaign</th><th>App</th><th>Spend ('+w+'d)</th><th>Installs ('+w+'d)</th><th>Cost per install</th><th>Invested till now</th><th>Installs all time</th></tr></thead><tbody>'+
-      cs.map(c=>'<tr><td><b>'+esc(c.camp)+'</b></td><td>'+appCell(APPS.find(a=>a.name===c.app)||{name:c.app,color:"--s1"})+'</td><td>'+fmtINR(c["s"+w])+'</td><td>'+fmtInt(c["inst"+w])+'</td><td>'+(c["inst"+w]?fmtINR2(c["s"+w]/c["inst"+w]):'—')+'</td><td><b>'+fmtINR(c.spend_all)+'</b></td><td>'+fmtInt(c.installs_all)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">No campaigns for this app.</div>'})()):
+      return cs.length?'<div class="scroll"><table><thead><tr><th>Campaign</th><th>App</th><th>Spend ('+wTxt(w)+')</th><th>Installs ('+wTxt(w)+')</th><th>Cost per install</th><th>Invested till now</th><th>Installs all time</th></tr></thead><tbody>'+
+      cs.map(c=>'<tr><td><b>'+esc(c.camp)+'</b></td><td>'+appCell(APPS.find(a=>a.name===c.app)||{name:c.app,color:"--s1"})+'</td><td>'+fmtINR((c["s"+w]||0))+'</td><td>'+fmtInt(c["inst"+w]||0)+'</td><td>'+(c["inst"+w]?fmtINR2((c["s"+w]||0)/c["inst"+w]):'—')+'</td><td><b>'+fmtINR(c.spend_all)+'</b></td><td>'+fmtInt(c.installs_all)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">No campaigns for this app.</div>'})()):
   LIVE?card("a2","Paid campaigns","First-touch campaign of paid installs (last 120 days). Spend, CPI and ROAS appear once Google Ads cost data is copied into BigQuery (Google Ads data transfer).",
     liveCamps.length?'<div class="scroll"><table><thead><tr><th>Campaign</th><th>App</th><th>Installs</th><th>Ad revenue / install (D30)</th><th>Spend · CPI · ROAS</th></tr></thead><tbody>'+
     liveCamps.map(c=>'<tr><td><b>'+esc(c.camp)+'</b></td><td>'+appCell(APPS.find(a=>a.name===c.app)||{name:c.app,color:"--s1"})+'</td><td>'+fmtInt(c.installs)+(c.installs<100?' <span class="tag">small sample</span>':'')+'</td><td>'+(c.n30?fmtINR2(c.a30/c.n30):'<span class="muted">needs 30 days</span>')+'</td><td><span class="muted">connect Google Ads cost</span></td></tr>').join("")+'</tbody></table></div>':'<div class="empty">No paid installs with a campaign yet.</div>'):
@@ -735,11 +746,11 @@ engagement(){
   const apps=appsInScope();
   const focus=state.app==="All"?(APPS.find(x=>x.name==="BrainBuzz")||APPS[0]).name:state.app;const a=APPS.find(x=>x.name===focus);
   if(LIVE){
-    const w=state.range,fe=(LIVE.features[focus]||[]).filter(f=>!f.auto&&f["c"+w]>0);
-    const items=fe.map(f=>({k:f.event,v:f["c"+w],u:f["u"+w]/Math.min(w,DAYS)})).sort((x,y)=>y.v-x.v);
-    const core=(a.core||[]).map(e=>{const f=(LIVE.features[focus]||[]).find(x=>x.event===e);return {k:e,v:f?f["c"+w]:0,u:f?f["u"+w]/Math.min(w,DAYS):0}});
+    const w=state.range,fe=(LIVE.features[focus]||[]).filter(f=>!f.auto&&(f["c"+w]||0)>0);
+    const items=fe.map(f=>({k:f.event,v:f["c"+w],u:(f["u"+w]||0)/Math.min(w,nDays())})).sort((x,y)=>y.v-x.v);
+    const core=(a.core||[]).map(e=>{const f=(LIVE.features[focus]||[]).find(x=>x.event===e);return {k:e,v:f?f["c"+w]||0:0,u:f?(f["u"+w]||0)/Math.min(w,nDays()):0}});
     const html=card("e1","Activation rate","New users (last 30 days) who did the app's core action (apps.json core_events) on their first or second day")+'<div class="gap"></div>'+
-      (items.length?'<div class="grid g2">'+card("e2","Most-used features: "+focus,"Times done in the last "+w+" days"+(state.app==="All"?" · pick an app above to change":""))+card("e3","Least-used features: "+focus,"Candidates to improve, move, or remove")+'</div><div class="gap"></div>'+
+      (items.length?'<div class="grid g2">'+card("e2","Most-used features: "+focus,"Times done "+inTxt()+(state.app==="All"?" · pick an app above to change":""))+card("e3","Least-used features: "+focus,"Candidates to improve, move, or remove")+'</div><div class="gap"></div>'+
         card("e4","Core action events: "+focus,"How often the app's core actions happen"):
        card("e2","Feature usage: "+focus,"",'<div class="empty">'+status("warning","No custom events yet")+'<br><br>'+esc(focus)+' has sent no custom events in this period. Add the events from the Add-app checklist and release the update.</div>'));
     return [html,()=>{
@@ -772,7 +783,7 @@ engagement(){
 monetization(){
   const apps=appsInScope();
   const fmts={},pl=[];
-  if(LIVE){const w=state.range;for(const a of apps)for(const x of (LIVE.ads[a.name]||[])){fmts[x.format]=(fmts[x.format]||0)+x["r"+w];if(x["i"+w])pl.push({app:a.name,fmt:x.format,pl:x.placement,rev:x["r"+w],imps:x["i"+w],ecpm:x["r"+w]/x["i"+w]*1000})}}
+  if(LIVE){const w=state.range;for(const a of apps)for(const x of (LIVE.ads[a.name]||[])){fmts[x.format]=(fmts[x.format]||0)+(x["r"+w]||0);if(x["i"+w])pl.push({app:a.name,fmt:x.format,pl:x.placement,rev:x["r"+w],imps:x["i"+w],ecpm:x["r"+w]/x["i"+w]*1000})}}
   else for(const a of apps){const rev=sum(slice(a.name),"adRev");for(const [f,s] of FORMATS[a.name])fmts[f]=(fmts[f]||0)+rev*s}
   if(!LIVE)for(const a of apps){const rev=sum(slice(a.name),"adRev"),imps=sum(slice(a.name),"imps");FORMATS[a.name].forEach(([f,s],i)=>{const share=[.9,.6,1.4,1.6,.8][i];const im=imps*s*share/2.1;pl.push({app:a.name,fmt:f,pl:PLACEMENTS[a.name][i][1],rev:rev*s,imps:im,ecpm:rev*s/im*1000})})}
   pl.sort((x,y)=>y.rev-x.rev);
@@ -801,7 +812,7 @@ health(){
     const rows=appsInScope().flatMap(a=>{const fe=LIVE.features[a.name]||[];const evs=["ad_revenue",...(a.core||[]),...(a.iap?["in_app_purchase"]:[])];
       return evs.map(e=>{const f=fe.find(x=>x.event===e);if(!f)return [a.name,e,"Never","critical",e==="ad_revenue"?"Not received: release the update with ad tracking":"Not received"];
         const ago=Math.round((last-new Date(f.last_seen+"T00:00:00"))/864e5);
-        return [a.name,e,ago<=0?"Last loaded day":ago+" days earlier",ago<=1?"good":ago<=3?"warning":"critical",ago<=1?"Arriving":ago<=3?"Late: check the last release":"Stopped"]})});
+        return [a.name,e,ago<0?"Today":ago===0?"Last loaded day":ago+" days earlier",ago<=1?"good":ago<=3?"warning":"critical",ago<=1?"Arriving":ago<=3?"Late: check the last release":"Stopped"]})});
     const html=card("h1","Are the events still arriving?","Key events per app, up to "+LIVE.last_date+". A key event that stops is usually a release that broke tracking.",
       '<div class="scroll"><table><thead><tr><th>App</th><th class="l">Event</th><th class="l">Last seen</th><th>Status</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+appCell(APPS.find(a=>a.name===r[0]))+'</td><td class="l"><code>'+esc(r[1])+'</code></td><td class="l">'+esc(r[2])+'</td><td>'+status(r[3],r[4])+'</td></tr>').join("")+'</tbody></table></div>')+
       '<div class="gap"></div>'+card("h2","Data freshness","",'<p style="margin:0">'+SRC()+' data up to <b>'+esc(LIVE.last_date)+'</b>, portal refreshed '+esc(new Date(LIVE.generated_at).toLocaleString("en-IN"))+'. History available: '+DAYS+' days.</p>');
@@ -937,7 +948,7 @@ function adsSection(){
     return {a,all:at[a.name]||0,sp:sum(r,"spend"),spP:sum(q,"spend"),inst:sum(r,"adsInstalls"),instP:sum(q,"adsInstalls"),rev,revP:sum(q,"adRev")+sum(q,"iap")*IAP_RATE}});
   const T=k=>per.reduce((s,x)=>s+x[k],0),all=T("all"),sp=T("sp"),spP=T("spP"),inst=T("inst"),instP=T("instP"),rev=T("rev"),revP=T("revP");
   const shown=per.filter(x=>x.all||x.sp).sort((x,y)=>y.all-x.all);
-  const cmp=DAYS>=2*w;
+  const cmp=nDays()>=2*w&&!partToday();
   return '<div class="grid g6">'+
     tile("Invested till now",all,all,null,fmtINR,false,"All time, since "+(A.first_date||"—"),{ic:"target",hero:true})+
     tile("Spend",sp,sp,cmp?spP:undefined,fmtINR,false,null,{ic:"rupee",spark:scopeDaily("spend")})+
@@ -945,8 +956,8 @@ function adsSection(){
     tile("Cost per install",inst?sp/inst:null,inst?sp/inst:null,cmp&&instP?spP/instP:undefined,fmtINR2,false,inst?null:"No installs reported",{ic:"chart"})+
     tile("Return on ad spend",sp?rev/sp:null,sp?rev/sp:null,cmp&&spP?revP/spP:undefined,v=>ok(v)?pct(v,0):"—",true,sp?(rev>=sp?"Revenue covers the spend":"Ads cost more than all revenue"):"No spend in this period",{ic:"percent"})+
   '</div><div class="gap"></div>'+
-  (shown.length?card("g1","Spend per app","All-time spend, and spend, installs and revenue in the last "+w+" days. Revenue is from all users of the app, not only those from ads.",
-    '<div class="scroll"><table><thead><tr><th>App</th><th>Invested till now</th><th>Spend ('+w+'d)</th><th>Installs from ads</th><th>Cost per install</th><th>Revenue ('+w+'d)</th><th>Revenue − spend</th></tr></thead><tbody>'+
+  (shown.length?card("g1","Spend per app","All-time spend, and spend, installs and revenue "+inTxt()+". Revenue is from all users of the app, not only those from ads.",
+    '<div class="scroll"><table><thead><tr><th>App</th><th>Invested till now</th><th>Spend ('+wTxt(w)+')</th><th>Installs from ads</th><th>Cost per install</th><th>Revenue ('+wTxt(w)+')</th><th>Revenue − spend</th></tr></thead><tbody>'+
     shown.map(x=>{const net=x.rev-x.sp;return '<tr><td>'+appCell(x.a)+'</td><td><b>'+fmtINR(x.all)+'</b></td><td>'+fmtINR(x.sp)+'</td><td>'+fmtInt(x.inst)+'</td><td>'+(x.inst?fmtINR2(x.sp/x.inst):'—')+'</td><td>'+fmtINR(x.rev)+'</td><td>'+status(net>=0?"good":"critical",(net<0?"−":"")+fmtINR(Math.abs(net)))+'</td></tr>'}).join("")+
     '</tbody></table></div>'+
     ((A.unmatched||[]).length?'<p class="muted" style="font-size:12px;margin:10px 0 0">Not counted, campaign name doesn\'t match an app: '+A.unmatched.map(u=>'<code>'+esc(u.camp)+'</code> ('+fmtINR(u.spend)+')').join(", ")+'. Add a word from the name to <code>ads_campaign_match</code> in apps.json.</p>':'')+
@@ -955,9 +966,9 @@ function adsSection(){
 }
 function profitSection(){
   const rows=profitRows();if(!rows.length)return "";const top=rows[0],tot=rows.reduce((x,r)=>x+r.profit,0);
-  return '<div class="card"><div class="pbanner"><div class="trophy">🏆</div><div><b>'+(top.profit>0?esc(top.a.name)+' is your most profitable app':'No profit recorded yet')+'</b><div class="muted" style="font-size:12.5px">'+fmtINR(top.profit)+' profit in the last '+state.range+' days'+(rows.length>1?' · all apps together: '+(tot<0?'−':'')+fmtINR(Math.abs(tot)):'')+'</div></div></div>'+
+  return '<div class="card"><div class="pbanner"><div class="trophy">🏆</div><div><b>'+(top.profit>0?esc(top.a.name)+' is your most profitable app':'No profit recorded yet')+'</b><div class="muted" style="font-size:12.5px">'+fmtINR(top.profit)+' profit '+inTxt()+(rows.length>1?' · all apps together: '+(tot<0?'−':'')+fmtINR(Math.abs(tot)):'')+'</div></div></div>'+
    '<div class="pcards">'+rows.map((r,i)=>'<div class="pc'+(i===0?' top':'')+'"><div class="hd">'+avatar(r.a)+'<b>'+esc(r.a.name)+'</b><span class="rank">#'+(i+1)+'</span></div>'+
-    '<div class="big'+(r.profit<0?' neg':'')+'">'+(r.profit<0?'−':'')+fmtINR(Math.abs(r.profit))+'</div><div class="cap">net profit · '+state.range+' days</div>'+
+    '<div class="big'+(r.profit<0?' neg':'')+'">'+(r.profit<0?'−':'')+fmtINR(Math.abs(r.profit))+'</div><div class="cap">net profit · '+lastTxt()+'</div>'+
     '<div class="mbar" title="Profit margin"><i style="width:'+Math.max(0,Math.min(100,r.margin*100)).toFixed(0)+'%"></i></div>'+
     '<div class="ln"><span>Ad revenue</span>'+fmtINR(r.ad)+'</div>'+
     '<div class="ln"><span>IAP (after Play fee)</span>'+(r.a.iap?fmtINR(r.iap):'<span>no IAP</span>')+'</div>'+
@@ -992,7 +1003,7 @@ const setNav=o=>{document.querySelector(".viz-root").classList.toggle("nav-open"
 function render(){
   byId("tabs").innerHTML=TABS.map(([k,l,ic])=>'<button role="tab" data-t="'+k+'" aria-selected="'+(state.tab===k)+'">'+svgIcon(ic,18)+l+'</button>').join("");
   byId("appList").innerHTML='<button data-a="All" aria-pressed="'+(state.app==="All")+'"><span class="av" style="background:linear-gradient(135deg,var(--accent),var(--accent-2))">All</span>All apps</button>'+APPS.map(a=>'<button data-a="'+esc(a.name)+'" aria-pressed="'+(state.app===a.name)+'">'+avatar(a)+esc(a.name)+'</button>').join("");
-  const T=TABS.find(t=>t[0]===state.tab);byId("ptitle").textContent=T[1];byId("psub").textContent=T[3]+" · "+(state.app==="All"?"All apps":state.app)+" · "+(state.tab==="investment"&&LIVE&&LIVE.ads_overview&&!adsOn()?"all time":"last "+state.range+" days");
+  const T=TABS.find(t=>t[0]===state.tab);byId("ptitle").textContent=T[1];byId("psub").textContent=T[3]+" · "+(state.app==="All"?"All apps":state.app)+" · "+(state.tab==="investment"&&LIVE&&LIVE.ads_overview&&!adsOn()?"all time":lastTxt());
   byId("appSel").innerHTML=['<option>All</option>',...APPS.map(a=>'<option>'+esc(a.name)+'</option>')].join("");
   byId("appSel").value=state.app;
   byId("addBtnSide").disabled=APPS.length>=MAX_APPS;byId("addBtnSide").title=APPS.length>=MAX_APPS?"The portal shows up to 8 apps":"";
@@ -1078,7 +1089,7 @@ function applyLive(d){
   byId("modeTag").textContent="Play Store analytics · live";
   byId("sideNote").textContent="Live data from "+SRC()+", up to "+d.last_date+".";
   const b=byId("modeBanner");b.style.background="color-mix(in srgb,var(--good) 10%,var(--surface-1))";b.style.borderColor="color-mix(in srgb,var(--good) 45%,transparent)";
-  b.innerHTML='<span>🟢</span><div><b>Live data.</b> From '+SRC()+', up to '+esc(d.last_date)+' (refreshed '+esc(new Date(d.generated_at).toLocaleString("en-IN"))+'). '+DAYS+' days of history'+(DAYS<14?': most comparisons and retention appear after a few weeks.':'.')+(miss.length?' <b>No Analytics access yet for '+esc(miss.join(", "))+'</b>: their users, retention and features stay at 0 until that Google account is connected; their ad revenue (AdMob) is included.':'')+(d.source==="api"?' Lifetime value and activation need the BigQuery export (per-user data).':'')+'</div>';
+  b.innerHTML='<span>🟢</span><div><b>Live data</b> up to '+esc(new Date(d.last_date+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}))+(DAYS<14?' · Only '+DAYS+' days of data so far: comparisons appear after a few weeks.':'')+(miss.length?' · <b>Not connected to Analytics: '+esc(miss.join(", "))+'</b> (only their ad revenue is shown).':'')+'</div><span class="upd">Updated '+esc(new Date(d.generated_at).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}))+'</span>';
 }
 const h=location.hash.slice(1);if(PAGES[h])state.tab=h;
 // ---------------------------------------------------------------- login session

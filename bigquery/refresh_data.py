@@ -156,12 +156,12 @@ def export(bq: BQ, hub: str, cfg: dict):
         SUM(d7_eligible_users) n7, SUM(ad_rev_d7) a7, SUM(iap_usd_d7) i7, SUM(d30_eligible_users) n30, SUM(ad_rev_d30) a30, SUM(iap_usd_d30) i30
       FROM `T.cohort_ltv` WHERE cohort_date > DATE_SUB({L}, INTERVAL 120 DAY) GROUP BY 1, 2, 3""", "ltv")
     features = q(f"""SELECT app_name, event_name, ANY_VALUE(is_automatic_or_ads) auto,
-        {win('event_count', 7)} c7, {win('event_count', 30)} c30, {win('event_count', 90)} c90,
-        {win('users', 7)} u7, {win('users', 30)} u30, {win('users', 90)} u90, CAST(MAX(event_date) AS STRING) last_seen
+        {win('event_count', 1)} c1, {win('event_count', 7)} c7, {win('event_count', 30)} c30, {win('event_count', 90)} c90,
+        {win('users', 1)} u1, {win('users', 7)} u7, {win('users', 30)} u30, {win('users', 90)} u90, CAST(MAX(event_date) AS STRING) last_seen
       FROM `T.feature_usage` WHERE event_date >= {S} GROUP BY 1, 2""", "features")
     ads = q(f"""SELECT app_name, ad_format, placement, ANY_VALUE(currency) cur,
-        {win('revenue', 7)} r7, {win('revenue', 30)} r30, {win('revenue', 90)} r90,
-        {win('impressions', 7)} i7, {win('impressions', 30)} i30, {win('impressions', 90)} i90
+        {win('revenue', 1)} r1, {win('revenue', 7)} r7, {win('revenue', 30)} r30, {win('revenue', 90)} r90,
+        {win('impressions', 1)} i1, {win('impressions', 7)} i7, {win('impressions', 30)} i30, {win('impressions', 90)} i90
       FROM `T.ad_revenue_detail` WHERE event_date > DATE_SUB({L}, INTERVAL 90 DAY) GROUP BY 1, 2, 3""", "ads")
     if bq.dry_run:
         return

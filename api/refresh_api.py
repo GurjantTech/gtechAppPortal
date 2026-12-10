@@ -31,6 +31,7 @@ import urllib.parse
 import urllib.request
 from collections import defaultdict
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ads_csv  # noqa: E402
@@ -40,6 +41,7 @@ CONFIG = ROOT / "apps.json"
 OUT = ROOT / "portal-demo" / "data.json"
 ADS_DIR = ROOT / "ads_spend"
 LIFETIME_START = dt.date(2019, 1, 1)
+PORTAL_TZ = ZoneInfo(os.environ.get("PORTAL_TZ", "Asia/Kolkata"))  # what "today" means
 HISTORY_DAYS = 180          # 90-day view + the 90 days before it, for comparisons
 COHORT_DAYS = 90            # install-day cohorts used for retention
 COHORT_BATCH = 30
@@ -52,6 +54,7 @@ AUTO_EVENTS = {"first_open", "session_start", "user_engagement", "screen_view", 
                "notification_foreground", "firebase_campaign", "ad_impression", "ad_revenue", "ad_click", "ad_exposure",
                "ad_query", "ad_reward", "in_app_purchase", "dynamic_link_first_open",
                "firebase_in_app_message_impression"}
+FEAT_ZERO = {f"{k}{w}": 0 for k in ("c", "u") for w in (1, 7, 30, 90)}
 ZERO = {"active": 0, "newU": 0, "newPaid": 0, "newOrg": 0, "sessions": 0, "adRev": 0, "imps": 0, "purchasers": 0,
         "iap": 0, "crashes": 0, "spend": 0, "adsInstalls": 0}
 
@@ -262,7 +265,9 @@ def apply_ads(data, cfg):
     cur = data.get("ad_currency") or "USD"
     ix = {d: i for i, d in enumerate(data["dates"])}
     last = dt.date.fromisoformat(data["last_date"])
-    for series in data["daily"].values():
+    today = data.get("today") or {}
+    series_all = list(data["daily"].values()) + [[r] for r in today.get("daily", {}).values()]
+    for series in series_all:
         for d in series:
             d["spend"], d["adsInstalls"] = 0, 0
     total, camps, unmatched, currencies, first, latest = defaultdict(float), {}, defaultdict(float), set(), None, None
@@ -277,19 +282,21 @@ def apply_ads(data, cfg):
         first, latest = min(first or day, day), max(latest or day, day)
         total[app] += cost
         c = camps.setdefault((app, camp), {"app": app, "camp": camp, "spend_all": 0, "installs_all": 0,
-                                           **{f"{k}{w}": 0 for k in ("s", "inst", "clk") for w in (7, 30, 90)}})
+                                           **{f"{k}{w}": 0 for k in ("s", "inst", "clk") for w in (1, 7, 30, 90)}})
         c["spend_all"] += cost
         c["installs_all"] += r["installs"]
         age = (last - day).days
-        for w in (7, 30, 90):
-            if 0 <= age < w:
+        for w in (1, 7, 30, 90):   # 1 = today (partial day), the others end yesterday
+            if (age == -1) if w == 1 else (0 <= age < w):
                 c[f"s{w}"] += cost
                 c[f"inst{w}"] += r["installs"]
                 c[f"clk{w}"] += r["clicks"]
         i = ix.get(day.isoformat())
-        if i is not None:
-            data["daily"][app][i]["spend"] += cost
-            data["daily"][app][i]["adsInstalls"] += r["installs"]
+        d = data["daily"][app][i] if i is not None else (
+            today["daily"].get(app) if today and day.isoformat() == today["date"] else None)
+        if d is not None:
+            d["spend"] += cost
+            d["adsInstalls"] += r["installs"]
     data["campaigns"] = list(camps.values())
     data["ads_spend"] = {"connected": bool(rows), "first_date": first and first.isoformat(),
                          "last_date": latest and latest.isoformat(), "source_currency": sorted(currencies),
@@ -320,7 +327,8 @@ def main():
         OUT.write_text(json.dumps(data, separators=(",", ":")))
         return
     api = Api()
-    last = dt.date.today() - dt.timedelta(days=1)          # yesterday: today is still incomplete
+    today = dt.datetime.now(PORTAL_TZ).date()
+    last = today - dt.timedelta(days=1)          # last complete day: the 7/30/90-day views end here
     since = last - dt.timedelta(days=HISTORY_DAYS - 1)
     days = [(since + dt.timedelta(days=i)).isoformat() for i in range(HISTORY_DAYS)]
     ix = {d: i for i, d in enumerate(days)}
@@ -348,36 +356,43 @@ def main():
 
     names = [a["name"] for a in cfg["apps"]]
     daily = {n: [dict(ZERO) for _ in days] for n in names}
+    today_daily = {n: dict(ZERO) for n in names}   # today so far (still incomplete), for the "Today" view
+
+    def day_row(app, d):
+        """The daily row of an app for ISO day d (also today), or None outside the range."""
+        if d == today.isoformat():
+            return today_daily[app]
+        return daily[app][ix[d]] if d in ix else None
     data = {"source": "api", "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
             "first_date": since.isoformat(), "last_date": last.isoformat(), "dates": days, "ad_currency": ad_cur,
             "apps": [{k: a.get(k) for k in ("name", "package", "play_store_url", "firebase_project", "bigquery_dataset",
                                              "core_events", "iap")} for a in cfg["apps"]],
-            "daily": daily, "retention": {}, "cohorts": {}, "activation": {}, "ltv": {}, "campaigns": [],
+            "daily": daily, "today": {"date": today.isoformat(), "daily": today_daily}, "retention": {}, "cohorts": {}, "activation": {}, "ltv": {}, "campaigns": [],
             "features": {}, "ads": {}, "missing": {}}
-    rng = {"startDate": since.isoformat(), "endDate": last.isoformat()}
+    rng = {"startDate": since.isoformat(), "endDate": today.isoformat()}
     gad = lambda s: f"{s[:4]}-{s[4:6]}-{s[6:]}"  # noqa: E731  GA/AdMob YYYYMMDD -> ISO
 
     # ---- AdMob: revenue per day, and by format + ad unit
     pkg_app = {a["package"]: a["name"] for a in cfg["apps"]}
     for acc in {acc for acc, _ in admob_ids.values()}:
         print("AdMob: daily revenue ...")
-        for r in admob_report(api, acc, since, last, ["DATE", "APP"]):
+        for r in admob_report(api, acc, since, today, ["DATE", "APP"]):
             app = pkg_app.get(admob_ids.get(r["APP"], (None, None))[1])
-            d = gad(r["DATE"])
-            if app and d in ix:
-                daily[app][ix[d]]["adRev"] += r["rev"]
-                daily[app][ix[d]]["imps"] += r["imps"]
+            row = app and day_row(app, gad(r["DATE"]))
+            if row:
+                row["adRev"] += r["rev"]
+                row["imps"] += r["imps"]
         print("AdMob: formats and ad units ...")
         units = {u["adUnitId"]: u.get("displayName", u["adUnitId"]) for u in api.pages(f"{ADMOB}/{acc}/adUnits", "adUnits")}
-        agg = defaultdict(lambda: {"r7": 0, "r30": 0, "r90": 0, "i7": 0, "i30": 0, "i90": 0})
-        for r in admob_report(api, acc, last - dt.timedelta(days=89), last, ["DATE", "APP", "FORMAT", "AD_UNIT"]):
+        agg = defaultdict(lambda: {f"{k}{w}": 0 for k in ("r", "i") for w in (1, 7, 30, 90)})
+        for r in admob_report(api, acc, last - dt.timedelta(days=89), today, ["DATE", "APP", "FORMAT", "AD_UNIT"]):
             app = pkg_app.get(admob_ids.get(r["APP"], (None, None))[1])
             if not app:
                 continue
             age = (last - dt.date.fromisoformat(gad(r["DATE"]))).days
             k = agg[(app, (r["FORMAT"] or "other").lower(), units.get(r["AD_UNIT"], r["AD_UNIT"]))]
-            for w in (7, 30, 90):
-                if age < w:
+            for w in (1, 7, 30, 90):   # 1 = today (age -1), the others end yesterday
+                if (age == -1) if w == 1 else (0 <= age < w):
                     k[f"r{w}"] += r["rev"]
                     k[f"i{w}"] += r["imps"]
         for (app, fmt, unit), v in agg.items():
@@ -401,7 +416,9 @@ def main():
             for r in api.report(prop, {"dateRanges": [rng], "dimensions": [{"name": "date"}],
                                        "metrics": [{"name": m} for m in ("activeUsers", "newUsers", "sessions",
                                                    "totalPurchasers", "purchaseRevenue", "crashAffectedUsers")], **flt}):
-                d = daily[name][ix[gad(r["date"])]]
+                d = day_row(name, gad(r["date"]))
+                if d is None:
+                    continue
                 d.update(active=r["activeUsers"], newU=r["newUsers"], sessions=r["sessions"],
                          purchasers=r["totalPurchasers"], crashes=r["crashAffectedUsers"],
                          iap=r["purchaseRevenue"] / (84 if cur == "INR" else 1))
@@ -409,24 +426,27 @@ def main():
             for r in api.report(prop, {"dateRanges": [rng], "dimensions": [{"name": "date"}, {"name": "firstUserDefaultChannelGroup"}],
                                        "metrics": [{"name": "newUsers"}], **flt}):
                 if is_paid(r["firstUserDefaultChannelGroup"]):
-                    d = daily[name][ix[gad(r["date"])]]
+                    d = day_row(name, gad(r["date"]))
+                    if d is None:
+                        continue
                     d["newPaid"] += r["newUsers"]
                     d["newOrg"] -= r["newUsers"]
 
-            # features: event counts / users over 7, 30, 90 days, plus the last day each event arrived
+            # features: event counts / users today and over 7, 30, 90 days, plus the last day each event arrived
             feats = {}
-            for w in (7, 30, 90):
-                for r in api.report(prop, {"dateRanges": [{"startDate": (last - dt.timedelta(days=w - 1)).isoformat(),
-                                                           "endDate": last.isoformat()}],
+            for w in (1, 7, 30, 90):
+                end = today if w == 1 else last
+                for r in api.report(prop, {"dateRanges": [{"startDate": (end - dt.timedelta(days=w - 1)).isoformat(),
+                                                           "endDate": end.isoformat()}],
                                            "dimensions": [{"name": "eventName"}],
                                            "metrics": [{"name": "eventCount"}, {"name": "totalUsers"}], **flt}):
                     f = feats.setdefault(r["eventName"], {"event": r["eventName"], "auto": is_auto(r["eventName"]),
-                                                          "last_seen": None, "c7": 0, "c30": 0, "c90": 0, "u7": 0, "u30": 0, "u90": 0})
+                                                          "last_seen": None, **FEAT_ZERO})
                     f[f"c{w}"], f[f"u{w}"] = r["eventCount"], r["totalUsers"]
             for r in api.report(prop, {"dateRanges": [rng], "dimensions": [{"name": "eventName"}, {"name": "date"}],
                                        "metrics": [{"name": "eventCount"}], **flt}):
                 f = feats.setdefault(r["eventName"], {"event": r["eventName"], "auto": is_auto(r["eventName"]),
-                                                      "last_seen": None, "c7": 0, "c30": 0, "c90": 0, "u7": 0, "u30": 0, "u90": 0})
+                                                      "last_seen": None, **FEAT_ZERO})
                 d = gad(r["date"])
                 if r["eventCount"] and (f["last_seen"] is None or d > f["last_seen"]):
                     f["last_seen"] = d
