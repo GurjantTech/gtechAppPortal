@@ -1099,7 +1099,7 @@ async function loadData(){
 }
 let AUTH_CH=null;try{AUTH_CH=new BroadcastChannel("gtech-auth");AUTH_CH.onmessage=e=>{if(e.data==="logout")toLogin()}}catch(_){}
 async function checkSession(){
-  if(STATIC){if(staticKey())byId("logoutBtn").hidden=false;else toLogin();return}
+  if(STATIC){if(staticKey()){byId("logoutBtn").hidden=false;byId("refreshBtn").hidden=false}else toLogin();return}
   try{const r=await fetch("/api/session",{cache:"no-store"});if(r.status===401)toLogin();else if(r.ok){byId("logoutBtn").hidden=false;byId("refreshBtn").hidden=false}}catch(_){}}
 // Laptop only: "Refresh data" asks serve.py to run api/refresh_api.py, polls until it ends, then reloads data.json.
 let REFRESH_POLL=null;
@@ -1116,6 +1116,33 @@ if(!STATIC){byId("refreshBtn").addEventListener("click",async()=>{
   try{const r=await fetch("/api/refresh",{method:"POST"});if(r.status===401)return toLogin();refreshUI(await r.json());clearTimeout(REFRESH_POLL);REFRESH_POLL=setTimeout(()=>pollRefresh(false),3000)}
   catch(_){const m=byId("refreshMsg");m.hidden=false;m.className="refresh-msg err";m.textContent="Could not reach the portal server."}});
   pollRefresh(true)}
+// Website: "Refresh data" opens the "Refresh data" workflow on GitHub (.github/workflows/refresh.yml; starting it needs
+// your GitHub login), follows the run through GitHub's public API, then loads the new data once the site is republished.
+const GH=(()=>{const o=location.hostname.split(".")[0],r=location.pathname.split("/").filter(Boolean)[0]||"";
+  return{page:"https://github.com/"+o+"/"+r+"/actions/workflows/refresh.yml",
+         api:"https://api.github.com/repos/"+o+"/"+r+"/actions/workflows/refresh.yml/runs?per_page=1"}})();
+let GH_SINCE=0,GH_DONE=false,GH_IV="";
+function ghMsg(t,err){const m=byId("refreshMsg");m.hidden=false;m.className="refresh-msg"+(err?" err":"");m.textContent=t}
+const encIv=()=>fetch("data.enc.json",{cache:"no-store"}).then(r=>r.json()).then(e=>e.iv);
+async function ghPoll(){
+  const next=()=>{REFRESH_POLL=setTimeout(ghPoll,20000)};
+  if(Date.now()-GH_SINCE>25*60e3){refreshUI({});return ghMsg("Stopped waiting. Reload the page later to see new data.")}
+  try{
+    if(GH_DONE){                                   // finished on GitHub: wait until the website serves the new data
+      if(await encIv()!==GH_IV){await reloadLive();refreshUI({});return ghMsg("Updated "+new Date().toLocaleTimeString("en-IN")+".")}
+      return next()}
+    const run=((await fetch(GH.api,{cache:"no-store"}).then(r=>r.json())).workflow_runs||[])[0];
+    if(!run||Date.parse(run.created_at)<GH_SINCE-120e3)return next();     // not started on GitHub yet
+    if(run.status!=="completed"){refreshUI({running:true});ghMsg("Running on GitHub (about 3 minutes). You can keep using the portal.");return next()}
+    if(run.conclusion==="success"){GH_DONE=true;ghMsg("Done on GitHub. Waiting for the website to update …");return next()}
+    refreshUI({});ghMsg("The refresh failed on GitHub. Open its run on the workflow page for details.",true)
+  }catch(_){next()}}
+if(STATIC){byId("refreshBtn").title="Opens GitHub: click Run workflow to fetch the latest numbers (needs your GitHub login)";
+  byId("refreshBtn").addEventListener("click",async()=>{
+    window.open(GH.page,"_blank","noopener");
+    GH_SINCE=Date.now();GH_DONE=false;try{GH_IV=await encIv()}catch(_){GH_IV=""}
+    ghMsg('On GitHub, click "Run workflow", then the green "Run workflow" button. This page loads the new data by itself.');
+    clearTimeout(REFRESH_POLL);REFRESH_POLL=setTimeout(ghPoll,15000)})}
 addEventListener("storage",e=>{if(STATIC&&e.key==="gt_key"&&!e.newValue)toLogin()});
 byId("logoutBtn").addEventListener("click",async()=>{if(!confirm("Log out? Every open portal tab will close the session."))return;
   if(STATIC)localStorage.removeItem("gt_key");else try{await fetch("/api/logout",{method:"POST"})}catch(_){}

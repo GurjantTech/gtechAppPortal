@@ -21,11 +21,13 @@ Free: both APIs are quota based with no charge. Uses only the Python standard li
 import argparse
 import datetime as dt
 import json
+import os
 import shutil
 import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections import defaultdict
 from pathlib import Path
@@ -56,7 +58,18 @@ ZERO = {"active": 0, "newU": 0, "newPaid": 0, "newOrg": 0, "sessions": 0, "adRev
 
 class Api:
     def __init__(self):
-        gcloud = shutil.which("gcloud") or str(Path.home() / "google-cloud-sdk/bin/gcloud")
+        adc = os.environ.get("GOOGLE_ADC_JSON")   # GitHub Actions: the gcloud login file, from a repository secret
+        if adc:
+            c = json.loads(adc)
+            body = urllib.parse.urlencode({"client_id": c["client_id"], "client_secret": c["client_secret"],
+                                           "refresh_token": c["refresh_token"], "grant_type": "refresh_token"}).encode()
+            try:
+                with urllib.request.urlopen("https://oauth2.googleapis.com/token", body, timeout=30) as r:
+                    self.token = json.load(r)["access_token"]
+            except urllib.error.HTTPError as e:
+                sys.exit(f"Google login from GOOGLE_ADC_JSON failed (HTTP {e.code}). Log in again and update the secret.")
+            return
+        gcloud =shutil.which("gcloud") or str(Path.home() / "google-cloud-sdk/bin/gcloud")
         r = subprocess.run([gcloud, "auth", "application-default", "print-access-token"], capture_output=True, text=True)
         if r.returncode:
             sys.exit("Not logged in. Run the login command at the top of this file.\n" + r.stderr.strip())

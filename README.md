@@ -49,6 +49,17 @@ GitHub → Settings → Pages → Source **Deploy from a branch** → Branch **g
 https://gurjanttech.github.io/gtechAppPortal/ . To update ad spend, upload the Google Ads zip in the laptop portal,
 then publish. Changing the access ID: `python3 serve.py --set-id`, then `python3 site/publish.py --init` and publish.
 
+**Refresh on the website.** `.github/workflows/refresh.yml` fetches from Google and republishes every day at 08:00 IST,
+and when you click **Run workflow** on GitHub. The website's **Refresh data** button opens that page and loads the new data
+when the run is done. Starting it needs your GitHub login. Once, add two secrets under GitHub → Settings → Secrets and
+variables → Actions:
+* `GOOGLE_ADC_JSON`: contents of `~/.config/gcloud/application_default_credentials.json` (your Google login).
+* `SITE_KEY`: contents of `secrets/site_key.json`.
+
+The repository is public, so the workflow never prints the refresh output. Ad spend files travel encrypted in the
+website (`ads.enc.json`), so publish from the laptop after uploading a new Google Ads zip. If you log in to Google
+again, update `GOOGLE_ADC_JSON`. Changing the access ID changes the key, so update `SITE_KEY` too.
+
 ## Real data today, with history: `api/refresh_api.py`
 The BigQuery export has no history before its link date. Until it has built up, fill the portal from the
 Google Analytics (Firebase) and AdMob APIs, which keep the full history. Both are free.

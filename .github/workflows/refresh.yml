@@ -1,0 +1,71 @@
+# Refresh the website's data from Google Analytics + AdMob and publish it to gh-pages.
+# Runs every day at 08:00 IST, and when you click "Run workflow" (the website's "Refresh data" button opens that page).
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   GOOGLE_ADC_JSON  contents of ~/.config/gcloud/application_default_credentials.json (your Google login)
+#   SITE_KEY         contents of secrets/site_key.json (the website's encryption key)
+#
+# This repository is public, so its Actions logs are public: the refresh output (app names, numbers) is never printed.
+name: Refresh data
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 2 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -q cryptography
+
+      - name: Website key
+        env:
+          SITE_KEY: ${{ secrets.SITE_KEY }}
+        run: |
+          test -n "$SITE_KEY" || { echo "::error::Add the SITE_KEY repository secret (contents of secrets/site_key.json)."; exit 1; }
+          mkdir -p secrets && printf '%s' "$SITE_KEY" > secrets/site_key.json
+
+      - name: Restore Google Ads files from the website
+        run: python3 site/publish.py --restore-ads
+
+      - name: Fetch from Google (output hidden, the repository is public)
+        env:
+          GOOGLE_ADC_JSON: ${{ secrets.GOOGLE_ADC_JSON }}
+        run: |
+          test -n "$GOOGLE_ADC_JSON" || { echo "::error::Add the GOOGLE_ADC_JSON repository secret."; exit 1; }
+          if python3 api/refresh_api.py > "$RUNNER_TEMP/refresh.log" 2>&1; then
+            echo "Fetched fresh data."
+          else
+            echo "::error::Refresh failed. Run python3 api/refresh_api.py on your laptop to see the full message."
+            grep -v -e "Google Ads" -e "Wrote" -e "Analytics:" -e "AdMob:" "$RUNNER_TEMP/refresh.log" | tail -n 8
+            exit 1
+          fi
+
+      - name: Build website
+        run: python3 site/publish.py --build-only
+
+      - name: Publish to gh-pages
+        run: |
+          cd _site
+          git init -q
+          git checkout -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Publish portal (daily refresh)"
+          git push --force -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages:gh-pages
+          echo "Published. The website updates in a minute or two."
